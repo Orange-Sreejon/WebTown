@@ -8,9 +8,9 @@ WebTown is a browser-based, top-down 2D pixel-art world where every house can be
 
 Watch the WebTown walkthrough on YouTube:
 
-[![WebTown demo](https://youtu.be/LNb1BEkVTcI/maxresdefault.jpg)](https://youtu.be/LNb1BEkVTcI)
+[![WebTown demo](https://youtu.be/U1b2T-IbTJ4?si=SbYGnMnDl4IxdIsJ/maxresdefault.jpg)](https://youtu.be/U1b2T-IbTJ4?si=SbYGnMnDl4IxdIsJ)
 
-[Watch the demo on YouTube](https://youtu.be/LNb1BEkVTcI)
+[Watch the demo on YouTube](https://youtu.be/U1b2T-IbTJ4?si=SbYGnMnDl4IxdIsJ)
 
 ## What is WebTown?
 
