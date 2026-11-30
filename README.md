@@ -80,7 +80,7 @@ each other into their town and play together: see [docs/MULTIPLAYER.md](docs/MUL
 
 ```bash
 npm run dev       # Start the development server
-npm run build     # Create a production build
+npm run build     # Create a production build (fails if a file outside the asset allowlist would ship)
 npm test          # Unit, component and database (RLS) tests
 npm run test:e2e  # Browser tests with the real game (Chromium, Firefox, WebKit)
 npm run test:live # Account tests against a real Supabase test project (see docs/ACCOUNTS.md)
@@ -119,9 +119,20 @@ These are roadmap goals, not all current features.
 
 ## Assets and licensing
 
-Before redistributing any third-party sprites, tilesets, characters or other assets, verify that their licences permit the intended use and public source-code distribution. A licence that allows commercial use does not automatically allow standalone redistribution of the original asset files.
+WebTown's look comes from third-party art that is kept in this repository and served by the game. **The creators were not asked, and the licences of most of these packs do not clearly allow redistributing the files.** Some licences also restrict commercial use. Having the files here does not mean they are cleared for reuse: if you fork this repository or host the game yourself, you take on the same unresolved terms. If you made any of this art and want a file removed or replaced, please open an issue.
 
-Document asset sources and permissions in `docs/ASSETS.md` as they are verified.
+`docs/ASSETS.md` records, for every pack, which files the game loads, the licence as written and its current status. A production build ships only the files on an explicit allowlist and fails if anything else would be included (`src/build/production-assets.ts`).
+
+### Credits
+
+- **Tileset art:** [Pixeljad](https://pixeljad.itch.io/villagetopdown), *Tileset Village Top Down*.
+- **Character sprite:** [nanasha](https://nanasha.itch.io/nashas-tiny-cast-village-folk), *Nasha's Tiny Cast: Village Folk* (the traveller).
+- **Outdoor props and animals:** [Kenmi](https://kenmi-art.itch.io/cute-fantasy-rpg), *Cute Fantasy* (free version).
+- **Market props:** reodesuxz, *Pixel Medieval Market Props*.
+- **Halloween pumpkins:** [Grajo](https://grajopx.itch.io).
+- **Maple tree:** *Farm RPG FREE 16x16 - Tiny Asset Pack*, probably by [Maeve](https://maevedevs.itch.io/farm-rpg) (not verified).
+- **Interior sheets and six player character sheets:** creator not recorded.
+- **Sound:** original, synthesised in code by this project.
 
 ## Contributing
 

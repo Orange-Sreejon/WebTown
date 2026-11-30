@@ -1,10 +1,38 @@
-# WebTown Asset Documentation
+﻿# WebTown Asset Documentation
 
 ## Summary
 
-Two asset packs are used in this project. Both were downloaded from itch.io.
-Licence details were read from the files included in each download and cross-checked
-against the itch.io listing pages.
+WebTown uses art from several third-party packs, a few sheets whose origin is not recorded, and sound that
+the project synthesises itself. Licence details were read from the files in each download or from the itch.io
+listing pages.
+
+### Status of every asset in use (read this first)
+
+The game loads **78 image files**. They stay in the repository and in the production build because they make up
+the look of WebTown. **Keeping a file here does not mean its licence allows publishing it.** Where the last
+column says "not cleared", nobody has asked the creator or received permission, and the licence text as quoted
+below does not clearly allow redistributing the file in a public repository or on a public website. The owner
+chose to keep these assets, and chose not to contact the creators.
+
+| Pack | Files loaded | Licence as written | Status |
+|------|-------------:|--------------------|--------|
+| 1. PIXELJAD Tileset Village Top Down | 30 | itch.io listing only, no licence file. Commercial use allowed; may not distribute or sell the assets; attribution required | Kept. **Not cleared** for public redistribution |
+| 2. Nasha's Tiny Cast (`traveller.png`) | 1 | Bundled `LICENSE.txt` (not stored in this repo): use in games allowed; no redistribution of the assets on their own | Kept. **Not cleared**; low risk, credit given |
+| 3. Cute Fantasy (Free) | 8 | `read_me.txt`: **non-commercial use only**; no redistribution or resale, even if modified | Kept. **Not cleared**; also rules out selling or monetising WebTown with these files |
+| 4. Farm RPG FREE 16x16 (Maple Tree) | 1 | None included, none verified | Kept. **Terms unknown** |
+| 5. Pixel Medieval Market Props (reodesuxz) | 28 | `LICENSE.txt`: commercial use allowed; no redistribution of the files, modified or not | Kept. **Not cleared**; only the 28 used files remain |
+| 6. Halloween Pumpkins (Grajo) | 1 | `readme.txt`: commercial and non-commercial use; no resale | Kept. Redistribution not addressed; **not cleared** |
+| 7. Interior sheets (`work`, `work3`, `work4`) | 3 | The owner states the redistribution rights are confirmed; creator and terms are not recorded here | Kept. **Source and terms not recorded** |
+| 8. Player character sheets (six looks) | 6 | Unknown. Supplied as chat attachments; no creator or licence | Kept. **Provenance unknown** |
+| 9. Sound | 0 | Original, synthesised in code | Project-owned |
+
+The 78 files are the paths in `AssetPaths` (`src/game/config/AssetKeys.ts`) plus the six character sheets in
+`SHEET_LOOKS` (`src/game/systems/avatars.ts`). Anyone who forks the repository or re-hosts the site inherits the
+same unresolved terms. If a creator asks for a file to be taken down, the file should be removed or replaced
+promptly; every loaded path is listed in the two files above.
+
+Unused packs, archives and files were moved out of the repository: see "Removed files" at the end of this
+document. What a production build may contain is enforced by the build: see "Production build safeguard".
 
 ---
 
@@ -17,6 +45,7 @@ against the itch.io listing pages.
 | Download    | Free (no payment required) |
 | Licence     | Custom – see terms below |
 | Attribution | Required: credit "Pixeljad" / @pixeljad (Instagram) |
+| Status here  | 30 files loaded by the game. **Not cleared** for public redistribution (see Summary). The 8 unused files (terrain sets 1-5, the two curve sets, the thank-you card) were moved out of the repository. |
 
 ### Licence Terms (from itch.io listing — no bundled licence file)
 
@@ -118,6 +147,7 @@ in naming conventions — assumed standard PNG alpha.
 | Download    | Free (no payment required) |
 | Licence     | Custom – bundled as `LICENSE.txt` |
 | Attribution | Not required, but appreciated |
+| Status here  | Only `traveller.png` is loaded. **Not cleared** for public redistribution (see Summary). The raw download is not in the repository. |
 
 ### Licence Terms (from bundled `LICENSE.txt`)
 
@@ -212,6 +242,10 @@ in `.gitignore` for the public remote, or serve them via a CDN/object store
 rather than the git repo. For this private development phase, local use is
 within both licences.
 
+**Owner decision (November 2026):** the repository is public and the assets above are kept in it and served by
+the game, without permission from the creators, to preserve how WebTown looks. The recommendation above was
+**not** followed. Treat the status table under "Summary" as the current position.
+
 ---
 
 ## Attribution (required for PIXELJAD tileset)
@@ -222,6 +256,9 @@ must be included:
 > Tileset art by **Pixeljad** — https://pixeljad.itch.io/villagetopdown
 > Character sprites by **nanasha** — https://nanasha.itch.io/nashas-tiny-cast-village-folk (credit appreciated, not required)
 
+The same credits, with the other packs, are in the "Credits" section of `README.md`. The game has no credits
+screen.
+
 ---
 
 ## Asset Pack 3 — CUTE FANTASY (Free)
@@ -231,6 +268,8 @@ must be included:
 | Location    | `public/assets/Cute_Fantasy_Free/` |
 | Licence file| `read_me.txt` (bundled) |
 | Licence     | **Non-commercial use only.** Modification allowed. Redistribution and resale prohibited, even if modified. |
+| Creator     | Kenmi, https://kenmi-art.itch.io/cute-fantasy-rpg (the listing repeats the free-version terms above and asks for credit) |
+| Status here | 8 files loaded by the game. **Not cleared** for public redistribution (see Summary). The 15 unused files (enemies, player, tiles, three unused decor sheets) were moved out of the repository; `read_me.txt` stays. |
 
 ### Files used in game
 
@@ -255,6 +294,8 @@ must be included:
 | Location    | `public/assets/Farm RPG FREE 16x16 - Tiny Asset Pack/` |
 | Licence file| **None bundled** |
 | Licence     | **Unverified.** The folder name says "FREE", but no terms are included in the download, so usage rights cannot be confirmed from the files themselves. |
+| Creator     | Probably Maeve (Maeve Devs), https://maevedevs.itch.io/farm-rpg, whose devlog names this pack. **Not verified.** That listing's "Full version license" forbids resale and redistribution, forbids AI training and asks for credit; the terms of this free pack were not found |
+| Status here | Only `Objects/Maple Tree.png` is loaded. Terms **unknown**. The 14 unused files were moved out of the repository. |
 
 ### Files used in game
 
@@ -271,9 +312,10 @@ must be included:
 
 | Field       | Value |
 |-------------|-------|
-| Location    | `public/assets/tilesets/PNG/16x16/` (plus `spritesheet.png` at the pack root) |
+| Location    | `public/assets/tilesets/PNG/16x16/` (the pack's `spritesheet.*` files and 64 x 64 copies were moved out) |
 | Licence file| `public/assets/tilesets/LICENSE.txt` (bundled) |
 | Licence     | Free for use in projects, **no resale or redistribution of the pack itself**. |
+| Status here | 28 of the 62 props are loaded. **Not cleared** for public redistribution (see Summary). The 34 unused props, the 62 x4 copies and the sprite sheets (`spritesheet.*`) were moved out of the repository; `LICENSE.txt` and `README.md` stay. |
 
 62 single-tile 16×16 props grouped into `street/`, `stalls/`, `containers/`,
 `goods/` and `trade/`. Every file is exactly 16×16 px, so each prop occupies
@@ -333,8 +375,8 @@ t> harmonised) is deliberately **not** used for these props. With a `preFX`
 > the tint alone is what darkens them.
 
 The rest of the pack (trade items, cloth rolls, fish, wine, extra signs) is
-unused for now — it is all the same 16×16 grid, so adding one is a single
-entry in `AssetKeys` and one line in `PLACED_PROPS` in
+unused, and their files were moved out of the repository (see "Removed files"). To use one, copy it back from the
+archive, add an entry in `AssetKeys` (the production allowlist follows from it) and one line in `PLACED_PROPS` in
 `src/game/maps/town-layout.ts`.
 
 > ⚠️ The licence prohibits redistributing the pack *as an asset pack*. Serving
@@ -352,6 +394,7 @@ caution as the packs above applies.
 | Source      | https://grajopx.itch.io (itch: `grajopx`) |
 | Licence file| `public/assets/halloween pumpkins/readme.txt` (bundled) |
 | Licence     | Commercial **and** non-commercial use; modification allowed; **resale of the assets prohibited**. Credit appreciated but not required. |
+| Status here | Only `pumpkins-outline.png` is loaded. Redistribution is not addressed by the licence, so **not cleared** (see Summary). `pumpkins-no-outline.png` and the `.aseprite` source were moved out of the repository; `readme.txt` stays. |
 
 ### Files used in game
 
@@ -362,7 +405,8 @@ caution as the packs above applies.
 Loaded once in `BootScene` as a 16×16 spritesheet (`AssetKeys.HALLOWEEN_PUMPKINS`),
 so `frame = row × 15 + column`. The frames used are listed in `PUMPKIN_FRAMES`
 (`src/game/config/halloween.ts`). The pack's `pumpkins-no-outline.png`,
-`.aseprite` source and the rest of the sheet are unused.
+`.aseprite` source were unused and have been moved out of the repository (see "Removed files"); the rest of the
+loaded sheet is unused.
 
 ### Redistribution
 
@@ -428,6 +472,9 @@ instead of the placeholder. Everything else in the folder (`insp*`, `work2.png`,
 `Interior1.tmx`) is unverified reference material, is not used by the game, and
 stays gitignored/local-only.
 
+**Status here:** the three sheets are loaded by the game and kept. The owner states the rights are confirmed, but the
+creator and the terms are not recorded in this repository, so this document cannot confirm them (see Summary).
+
 Location: `public/assets/interior/`
 
 | File | Size | Used for | Notes |
@@ -472,6 +519,9 @@ entry and is not part of the production build.
 **Provenance is unverified.** These six sheets were supplied by the project owner as chat attachments
 (November 2026); nothing in the files states a creator or licence. Treat them like Pack 1: local/private use
 only until the owner confirms terms, and do not assume they may be redistributed with a public repository.
+
+**Status here:** all six are loaded by the game and kept, and the repository is public. Their provenance is still
+unknown, so they are **not cleared** (see Summary).
 
 | File | Look (id) | Notes |
 |------|-----------|-------|
@@ -521,3 +571,46 @@ Every sound in WebTown is **original work, synthesised in code** at runtime from
 Nothing is shipped as a file: the sounds are generated in the browser after the first click or key press, so the
 repository and `dist/` contain no audio assets. Adding recorded sounds later needs an entry here with a verified
 licence (CC0 preferred), as for every other asset.
+
+## Removed files (asset cleanup, November 2026)
+
+Files that no loader asks for were moved out of the repository. **Nothing was deleted from disk and Git history
+was not rewritten**, so every file below is still in the history of this public repository. The copies are in
+`C:\it-was-him\WebTown\_removed-assets\` (outside the repository, same folder structure under `public\assets\`).
+To use one again, copy it back into `public/assets/` and add it to `AssetKeys.ts`.
+
+| What | Files | Notes |
+|------|------:|-------|
+| Sunnyside World download: 9 zips, 1 `.psd`, `leaves_hit (1).gif` and 11 macOS `__MACOSX` files, all in `tilesets/` | 22 | Never used and never documented. No licence file in the zips; source and terms not recorded |
+| `WaterNPCs.zip` | 1 | Never used. Licence unknown |
+| `pixel_16_woods v2 free/` | 1 | Never used. Source and terms not recorded |
+| `halloween pumpkins/pumpkins.aseprite` | 1 | Editor source file |
+| PIXELJAD: terrain sets 1-5, curve sets, thank-you card | 8 | Unused tiles of a pack we keep |
+| Market Props: 34 unused 16x16 props, all 62 x4 copies, `spritesheet.json`, `spritesheet.png`, `spritesheet_x4.png` | 99 | Unused files of a pack we keep |
+| Cute Fantasy: enemies, player, tiles, 3 decor sheets | 15 | Unused files of a pack we keep |
+| Farm RPG: everything except `Maple Tree.png` | 14 | Unused files of a pack we keep |
+| `pumpkins-no-outline.png` | 1 | Unused file of a pack we keep |
+
+Total: 162 files (14.9 MB). Also no longer tracked by Git, but still on the owner's disk and ignored:
+`inspiration-art/` (8 reference images) and `clone-check-*.png` (2 screenshots).
+
+Files that exist only on the owner's machine and are not tracked: `public/assets/cozy-footsteps.zip` (its licence
+forbids redistribution), `public/assets/interior/Interior1.tmx`, `insp1.png`, `insp2.png`, `insp3.jpg` and
+`work2.png`. They are not on the production allowlist, so a build leaves them out.
+
+## Production build safeguard
+
+`npm run build` does **not** copy `public/` wholesale. The plugin in `scripts/vite-production-assets.mjs` copies
+only the files on the allowlist in `src/build/production-assets.ts` (the 78 loaded images, the two sandbox pages
+and the four licence texts), then checks the finished `dist/`:
+
+- the build **fails** if an allowlisted file is missing, if any file is neither bundler output nor on the
+  allowlist, or if a file has a source or archive extension (`.zip`, `.7z`, `.rar`, `.psd`, `.aseprite`, `.tmx`,
+  `.xcf`, `.kra`, `.blend` and similar);
+- files in `public/` that are not on the allowlist are left out and listed in a build warning, so a local-only file
+  cannot reach production by accident;
+- nothing is deleted from `dist/` or from `public/` silently.
+
+`src/build/production-assets.test.ts` checks that the allowlist is exactly the files the game loads and that
+every one of them exists. Adding an asset means loading it through `AssetKeys.ts` (or `SHEET_LOOKS`); it then
+joins the allowlist by itself.
