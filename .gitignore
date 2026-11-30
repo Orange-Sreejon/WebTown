@@ -82,3 +82,16 @@ public/assets/interior/*
 # Recorded footstep pack (Bramble & Byte): its licence forbids redistributing the files. Local only; not used by the game.
 /public/assets/cozy-footsteps.zip
 /public/assets/cozy-footsteps/
+
+# Archives and editor source files never belong in public/. A local copy is fine; it is not committed, and
+# a production build refuses it anyway (src/build/production-assets.ts, scripts/vite-production-assets.mjs).
+public/**/*.zip
+public/**/*.7z
+public/**/*.rar
+public/**/*.psd
+public/**/*.aseprite
+public/**/*.tmx
+__MACOSX/
+
+# Screenshots from comparing a fresh clone with the real game (development only)
+/clone-check-*.png

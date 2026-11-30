@@ -1,8 +1,10 @@
 import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
+import { productionAssets } from './scripts/vite-production-assets.mjs'
 
 export default defineConfig({
-  plugins: [react()],
+  // productionAssets: a build ships only the files on the allowlist and fails on anything else.
+  plugins: [react(), productionAssets()],
   optimizeDeps: {
     // Force Vite to pre-bundle Phaser from its CJS entry so that
     // `import Phaser from 'phaser'` resolves to the namespace object.
