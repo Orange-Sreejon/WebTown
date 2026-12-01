@@ -1,4 +1,4 @@
-import { act } from 'react'
+import { act, useLayoutEffect } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { SLOW_PAGE_MS, SiteFrame } from './SiteFrame'
@@ -148,5 +148,29 @@ describe('SiteFrame', () => {
     deliver({ t: 'rendered' })
     act(() => { vi.advanceTimersByTime(SLOW_PAGE_MS + 10) })
     expect(button('Stop')).toBeUndefined()
+  })
+
+  // Regression: the host page says 'ready' once, as soon as it loads. A busy browser (seen in WebKit) can deliver it
+  // before React has run a component's passive effects (useEffect); a listener attached there missed it, the page
+  // was never sent and the website stayed blank. A sibling's layout effect runs after SiteFrame's own layout effects
+  // and before any passive effect, so a message sent from there arrives at exactly that moment, every time.
+  it("hears the host's 'ready' even when it arrives before React runs passive effects", () => {
+    const posted: unknown[] = []
+    function ReadyAtOnce(): null {
+      useLayoutEffect(() => {
+        const host = container.querySelector('iframe')?.contentWindow
+        if (!host) throw new Error('the frame is not in the page yet')
+        vi.spyOn(host, 'postMessage').mockImplementation((data: unknown) => { posted.push(data) })
+        window.dispatchEvent(new MessageEvent('message', { data: { t: 'ready' }, origin: 'null', source: host }))
+      }, [])
+      return null
+    }
+    act(() => root.render(
+      <>
+        <SiteFrame html="<p>page</p>" title="Website" onPageLink={vi.fn()} hostUrl="/site-host.html" />
+        <ReadyAtOnce />
+      </>,
+    ))
+    expect(posted).toEqual([{ t: 'render', html: '<p>page</p>' }])
   })
 })

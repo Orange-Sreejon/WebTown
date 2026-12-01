@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import {
   APP_MESSAGE_LIMIT_PER_SECOND,
   isFromHost,
@@ -72,7 +72,10 @@ export function SiteFrame({ html, renderKey = 0, onPageLink, title, hostUrl }: S
     return () => clearTimeout(timer)
   }, [waiting])
 
-  useEffect(() => {
+  // Listen before the host can speak. The host page says 'ready' once, as soon as it loads; a busy browser can deliver
+  // that before React runs passive effects, so a useEffect listener could miss it and the page was never sent. A
+  // layout effect runs in the same task that adds the frame, before any message can be delivered to this window.
+  useLayoutEffect(() => {
     const allow = rateLimiter(APP_MESSAGE_LIMIT_PER_SECOND)
     const onMessage = (event: MessageEvent): void => {
       if (!isFromHost(event, frameRef.current?.contentWindow ?? null)) return
