@@ -498,3 +498,62 @@ Manual, with headphones at a normal listening level (nobody automated has listen
 - [ ] Switch to another tab: silence; come back: the ambience carries on.
 - [ ] Two players: each hears only their own steps and doors.
 - [ ] Nothing is ever louder than conversation level, and nothing gets tiring after ten minutes.
+
+# Community Hall (`.kiro/specs/community-hall/`, overview in `docs/COMMUNITY-HALL.md`)
+
+Automated in Vitest:
+- The database on PGlite, with the owner, a moderator, a member, a stranger, a member of another town and `anon`:
+  - the Hall made for every town and never a second one;
+  - moderators (only the owner appoints) and the append-only log;
+  - the `hall:<uuid>` channel rules;
+  - drawings: limits, hide, restore, clear, lock, viewport and catch-up reads, and changes in order;
+  - the website draft: compare-and-swap on save, revisions kept, publish and rollback, the draft lock, and the
+    `community-assets` bucket policies.
+
+  The files are `canvas-schema.test.ts`, `community-website-schema.test.ts` and the Hall part of
+  `multiplayer-schema.test.ts`. Policies were weakened on purpose to check that these tests catch it.
+- The canvas engine: geometry, chunks, the store's consistency rule, previews, the session (one read at a time,
+  throttled announcements, retries and rollback when refused).
+- The windows, on the real database: the Community Canvas (tools, locks, Clear area), the Community Website (draft,
+  versions, publishing, locked draft) and the moderation panel (log in words, Bring back, locks, moderators).
+- The Hall in the game (`community-hall.test.ts`): the church door, the room, the kiosk and easel targets, closed
+  without an account.
+
+Automated with two real players on the Supabase stand-in (`npm run test:multiplayer`, Chromium owner and Firefox
+resident):
+- `hall.spec.mjs`: entering through the church door, seeing each other inside and not from outside, the kiosk, no
+  furniture editing, leaving at the church door, houses as before.
+- `canvas.spec.mjs`: drawing together (preview while drawing, then stored), undo and redo reaching the other player,
+  a resident can't erase the owner's drawing, catching up after a dropped connection.
+- `community-website.spec.mjs`: a resident writes and saves the draft, the owner sees who is editing and publishes,
+  the resident gets the published version without reopening.
+- `moderation.spec.mjs`:
+  - only the moderator has Moderation and Clear area;
+  - the owner removes the resident's drawing and brings it back from the log;
+  - locking: the resident is told at once, can't draw, and the moderator still can;
+  - unlocking;
+  - clearing an area with a note: the right drawings are gone for both, and the log records it all.
+
+Automated in Chromium, Firefox and WebKit (`npm run test:e2e`): `community-hall.spec.mjs`, the Hall stays closed
+without an account and houses still open.
+
+Not automated: anything against a real Supabase project (see "Not verified yet" in `docs/COMMUNITY-HALL.md`).
+
+Manual, with `npm run dev:local` and two browsers (or a normal and a private window), 1280x720 and 390x844:
+
+- [ ] Player A creates an invitation, player B joins. At the church door both see `E: Enter Community Hall`.
+- [ ] Inside, each sees the other move. A player waiting outside sees neither of them.
+- [ ] At the notebook table `E: Community Canvas` opens the canvas. At the computer desk `E: Community Website` opens
+      the kiosk. Edit House is not offered.
+- [ ] B draws: A sees a faint line while B draws, then the finished line. Undo and redo reach A.
+- [ ] B can't erase A's drawing. A (the owner) can erase B's, and Moderation > Log shows it with Bring back, which
+      returns it for both.
+- [ ] A locks the canvas with a note: B's status line says "A moderator has locked the canvas for now." without
+      reopening, and B's pen is off. A unlocks: B can draw again.
+- [ ] A uses Clear area over B's drawings: the dialog counts them, Clear hides them for both, the log has the note.
+- [ ] A makes B a moderator: B now has Moderation and Clear area. A removes B as moderator: they are gone again.
+- [ ] B writes the draft in the Site Studio and saves. A opens the draft: "B is editing the draft too." A publishes;
+      B, on the Published tab, gets it without reopening. Both see the same page.
+- [ ] A locks the draft: B can't save it. A can.
+- [ ] Turn B's network off for 10 s while A draws: B catches up when it is back.
+- [ ] Without `VITE_SUPABASE_*`: the church door says the Hall opens online, and E does nothing.
