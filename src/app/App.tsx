@@ -24,7 +24,7 @@ const REDIRECT_TO = new URL(import.meta.env.BASE_URL, window.location.origin).hr
 export function App(): React.ReactElement {
   return (
     <ErrorBoundary>
-      <SessionGate connect={connect} deviceSources={deviceSources} redirectTo={REDIRECT_TO}>
+      <SessionGate connect={connect} deviceSources={deviceSources} redirectTo={REDIRECT_TO} askToStart>
         <GameContainer />
       </SessionGate>
     </ErrorBoundary>

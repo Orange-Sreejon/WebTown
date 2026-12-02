@@ -8,6 +8,10 @@
 // Evidence rules (as in the S-01 spike): "nothing left the page" means the beacon saw no request and
 // no bare connection, after a positive control showed it can see this browser's traffic.
 import { test, expect } from '@playwright/test'
+import { pressStartOnLoad } from '../start-menu.mjs'
+
+// WebTown opens on the startup menu; these tests are about the game, so every page presses Start first.
+test.beforeEach(async ({ context }) => { await pressStartOnLoad(context) })
 
 const BEACON = 'http://127.0.0.1:8766'
 const GIF_2X2 = Buffer.from('R0lGODlhAgACAPAAAP8AAAAA/yH/C05FVFNDQVBFMi4wAwEAAAAh+QQAMgAAACwAAAAAAgACAAACAoRRACH5BAAyAAAALAAAAAACAAIAAAICDFQAOw==', 'base64')

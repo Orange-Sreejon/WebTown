@@ -537,7 +537,7 @@ resident):
 Automated in Chromium, Firefox and WebKit (`npm run test:e2e`): `community-hall.spec.mjs`, the Hall stays closed
 without an account and houses still open.
 
-Not automated: anything against a real Supabase project (see "Not verified yet" in `docs/COMMUNITY-HALL.md`).
+Automated against a real Supabase test project (`npm run test:live`): `tests/live/hall.spec.mjs`, two players in the Hall; the other player receives the database's canvas and lock announcements (H5).
 
 Manual, with `npm run dev:local` and two browsers (or a normal and a private window), 1280x720 and 390x844:
 
@@ -557,3 +557,21 @@ Manual, with `npm run dev:local` and two browsers (or a normal and a private win
 - [ ] A locks the draft: B can't save it. A can.
 - [ ] Turn B's network off for 10 s while A draws: B catches up when it is back.
 - [ ] Without `VITE_SUPABASE_*`: the church door says the Hall opens online, and E does nothing.
+
+# Startup menu (`.kiro/specs/startup-menu/`)
+
+Automated: `src/components/start-menu/StartMenu.test.tsx` (views, keys, code checks, errors, Cancel and reopen),
+the menu cases in `SessionGate.test.tsx` (before the game, Start, Cancel, no backend, invitation links skip it),
+Join with a real code and an unknown one in `worlds-gate.test.tsx` (real database), and
+`tests/e2e/start-menu.spec.mjs` in Chromium, Firefox and WebKit. Other browser tests press Start through
+`tests/start-menu.mjs`.
+
+Manual (1280x720 and a phone):
+
+- [ ] Opening WebTown shows the monitor with "Do you wish to join?", Start focused (dotted ring). No game behind it.
+- [ ] Hover, focus (Tab) and pressed states on the three buttons; S and J work; Escape is Cancel.
+- [ ] Start opens your town and you can walk at once.
+- [ ] Join: a typo is refused at once; an owner's code (from their town window) opens their town with a house for you;
+      a revoked code says "This invitation doesn't work" and keeps what you typed; Back returns.
+- [ ] Cancel leaves the desktop with the WebTown icon; double-click (or Enter) opens the dialog again.
+- [ ] An invitation link still goes straight to "Join <town>?".

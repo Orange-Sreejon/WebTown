@@ -1,6 +1,10 @@
 // CH-02 on this device only (no accounts): the church door says the Community Hall opens online, and E does
 // nothing there; the houses still open as before.
 import { test, expect } from '@playwright/test'
+import { pressStartOnLoad } from '../start-menu.mjs'
+
+// WebTown opens on the startup menu; these tests are about the game, so every page presses Start first.
+test.beforeEach(async ({ context }) => { await pressStartOnLoad(context) })
 
 const sleep = ms => new Promise(r => setTimeout(r, ms))
 

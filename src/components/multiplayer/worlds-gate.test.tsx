@@ -72,13 +72,13 @@ async function until(check: () => boolean, what: string): Promise<void> {
 }
 
 /** Opens WebTown as `session` (null: a new guest), at `search`. */
-async function open(session: string | null, search = ''): Promise<string> {
+async function open(session: string | null, search = '', askToStart = false): Promise<string> {
   root?.unmount()
   window.history.replaceState(null, '', `/${search}`)
   server.savedSession = session
   root = createRoot(container)
   const connect = async (): Promise<Connection> => ({ auth: server.port(), backend })
-  act(() => root!.render(<SessionGate connect={connect} redirectTo="https://webtown.example/"><Game /></SessionGate>))
+  act(() => root!.render(<SessionGate connect={connect} redirectTo="https://webtown.example/" askToStart={askToStart}><Game /></SessionGate>))
   await until(() => /world:|Join|invitation|expired|full/i.test(text()), 'the gate')
   return server.savedSession!
 }
@@ -207,5 +207,51 @@ describe('inviting and joining', () => {
     await open(guest)
     await until(() => text().includes('owned:house-a'), 'their own town')
     expect(text()).toContain("You're no longer in that town")
+  })
+})
+
+/** Types into a labelled field the way React sees it. */
+function typeInto(label: string, value: string): HTMLInputElement {
+  const input = [...container.querySelectorAll('label')].find(l => l.textContent?.startsWith(label))?.querySelector('input') as HTMLInputElement
+  if (!input) throw new Error(`no field ${label} in: ${text()}`)
+  act(() => {
+    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(input, value)
+    input.dispatchEvent(new Event('input', { bubbles: true }))
+  })
+  return input
+}
+
+describe('the startup menu, on the real database', () => {
+  it('joins an owner\'s town with the invitation code typed in Join, with a house there; Start then reopens it', async () => {
+    const { ownerWorld, code } = await ownerInvites()
+    const guest = await open(null, '', true)
+    await until(() => text().includes('Do you wish to join?'), 'the menu')
+    expect(text()).not.toContain('world:')
+    await click('Join')
+    typeInto('Invitation code', code.toLowerCase().replace(/-/g, ' '))
+    await click('Join')
+    await until(() => text().includes(`world:${ownerWorld}`), "the owner's town")
+    expect(text()).toContain('owned:house-b')
+
+    // Next time, Start opens the town the game would open anyway: the one they chose last.
+    await open(guest, '', true)
+    await until(() => text().includes('Do you wish to join?'), 'the menu again')
+    await click('Start')
+    await until(() => text().includes(`world:${ownerWorld}`), 'the remembered town')
+  })
+
+  it('refuses an unknown code in the invitation screen\'s words, keeps it, and stays at the menu', async () => {
+    await open(null, '', true)
+    await until(() => text().includes('Do you wish to join?'), 'the menu')
+    await click('Join')
+    const input = typeInto('Invitation code', 'AAAA-BBBB-CCCC')
+    await click('Join')
+    await until(() => !!container.querySelector('[role="alert"]'), 'the refusal')
+    expect(container.querySelector('[role="alert"]')!.textContent).toBe("This invitation doesn't work. It may have been revoked or mistyped. Ask the town owner for a new one.")
+    expect(input.value).toBe('AAAA-BBBB-CCCC')
+    expect(text()).not.toContain('world:')
+    await click('Back')
+    await click('Start')
+    await until(() => text().includes('owned:house-a'), 'their own town')
   })
 })

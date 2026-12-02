@@ -38,8 +38,7 @@ the owner's approval; each migration reviewed and dry-run before it is applied r
   rollback). Migration `20261220090000_community_canvas_order.sql` (ops commit in seq order; applied to the test project).
   Stand-in delivers `realtime.send` rows. Tests: unit 31, session on PGlite 11 (mutation-checked), window 10,
   two-browser `tests/multiplayer/canvas.spec.mjs`.
-  - [ ] **Still open:** H5 on the real project (does Supabase deliver `realtime.send` on `hall:<uuid>` to
-    subscribers?). Needs two signed-in guests in the project; moved to CH-08 unless asked sooner.
+  - [x] H5 answered in CH-08: Supabase delivers `realtime.send` on `hall:<uuid>` to subscribers.
 - [x] **CH-05a SiteTarget** - `SiteStudio` takes a `target` (`site-project/site-target.ts`); records keep `houseId`
   as the site key (`community-hall` for the Hall), so no data migration; Hall wording for shared draft and conflicts.
   House path unchanged: full suite 1702 green twice, Studio and code-editor e2e (Chromium) 10/10. Tests:
@@ -64,7 +63,7 @@ the owner's approval; each migration reviewed and dry-run before it is applied r
   Migration `20261228090000_community_lock_hints.sql`: lock changes are announced (`lock`, a hint), so open canvas and
   kiosk windows show a lock at once. Tests: unit 4 + 4 (log text, canvas tools), panel on PGlite 6, session 2, kiosk 1,
   10 mutations caught. Undoing a whole clear at once (not one drawing at a time) is not built.
-- [ ] **CH-08 Live verification** - stand-in and real-project two-player runs, docs (`docs/COMMUNITY-HALL.md`).
+- [x] **CH-08 Live verification** - stand-in and real-project two-player runs, docs (`docs/COMMUNITY-HALL.md`).
   - [x] Stand-in: `hall`, `canvas`, `community-website` and the new `moderation.spec.mjs` pass (Chromium owner,
     Firefox resident). The moderation spec caught 6 of 6 mutations in an isolated worktree; with the client's lock
     check bypassed, the database refused a locked resident's stroke (400, `22023`), and a control without the server
@@ -80,5 +79,7 @@ the owner's approval; each migration reviewed and dry-run before it is applied r
     rejoined. Fixed: presence only on joining and scene changes (at most 4 in 30 s, `world-session.ts`), positions
     as moves, the adapter reopens a channel the server closed (`supabase-backend.ts`), and the stand-in and the
     in-memory hub enforce Supabase's limit so the tests catch it.
-  - [ ] H5 on the real project (no live Hall test yet).
+  - [x] H5 on the real project: yes. `tests/live/hall.spec.mjs` (Chromium owner, Firefox resident): B had A's stored
+    stroke 0.45 s and 0.97 s after it was saved (the `canvas` announcement; nothing else reloads the canvas) and was
+    told of a lock 20 ms and 138 ms after it (the `lock` announcement). 2 of 2 runs.
 - [ ] **CH-09 Noticeboard** - later milestone, specified separately.

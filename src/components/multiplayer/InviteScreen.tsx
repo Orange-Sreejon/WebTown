@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import type { CloudBackend } from '../../cloud/backend'
-import { InviteError, joinWorld, previewInvite, type InvitePreview } from '../../cloud/worlds'
-import { PersonalSpacesError } from '../../personal-spaces/errors'
+import { joinWorld, previewInvite, type InvitePreview } from '../../cloud/worlds'
+import { describeInviteError as sentence } from './invite-text'
 import '../account/account.css'
 
 export interface InviteScreenProps {
@@ -17,15 +17,6 @@ type State =
   | { kind: 'loading' }
   | { kind: 'preview'; preview: InvitePreview }
   | { kind: 'problem'; message: string; title: string }
-
-const sentence = (error: unknown): { title: string; message: string } => {
-  if (error instanceof InviteError) {
-    if (error.problem === 'expired') return { title: 'This invitation has expired', message: 'Ask the town owner for a new one.' }
-    if (error.problem === 'full') return { title: 'This town is full', message: error.message }
-    return { title: "This invitation doesn't work", message: 'It may have been revoked or mistyped. Ask the town owner for a new one.' }
-  }
-  return { title: "Couldn't open the invitation", message: error instanceof PersonalSpacesError ? error.message : 'Please try again.' }
-}
 
 /** "Join <town>?" for a `?invite=` link: who invited you and how full the town is, then Join or Not now. */
 export function InviteScreen({ backend, code, onOpen, onSkip }: InviteScreenProps): React.ReactElement {

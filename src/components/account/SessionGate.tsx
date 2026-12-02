@@ -15,11 +15,13 @@ import { avatarFor } from '../../game/systems/avatars'
 import { resetSiteStorage } from '../../personal-spaces/composition'
 import { PersonalSpacesError } from '../../personal-spaces/errors'
 import { setStorageWhere } from '../../personal-spaces/labels'
-import { clearInviteFromAddress, enterWorld, inviteFromAddress } from '../../cloud/worlds'
+import { clearInviteFromAddress, enterWorld, inviteFromAddress, joinWorld } from '../../cloud/worlds'
 import { rememberWorld, rememberedWorld } from '../../personal-spaces/storage/world-choice'
 import { InviteScreen } from '../multiplayer/InviteScreen'
+import { describeInviteError } from '../multiplayer/invite-text'
 import { WorldPanel } from '../multiplayer/WorldPanel'
 import { MultiplayerHost } from '../multiplayer/MultiplayerHost'
+import { StartMenu } from '../start-menu/StartMenu'
 import { AccountPanel, type AccountActions } from './AccountPanel'
 import { StartScreen } from './StartScreen'
 import './account.css'
@@ -40,6 +42,11 @@ export interface SessionGateProps {
   deviceSources?: () => Promise<(LocalSources & { close(): void }) | null>
   /** Where email confirmation links bring the player back to. */
   redirectTo: string
+  /**
+   * Ask first (the startup menu, `.kiro/specs/startup-menu/`): after sign-in, or at once without a backend, show the
+   * menu before the game is mounted. Off by default; the app turns it on.
+   */
+  askToStart?: boolean
 }
 
 type Phase =
@@ -47,6 +54,10 @@ type Phase =
   | { kind: 'signed-out'; notice: string | null }
   | { kind: 'failed'; message: string }
   | { kind: 'local'; chosen: boolean }
+  /** The startup menu without a backend: Start plays on this device only. */
+  | { kind: 'local-menu' }
+  /** The startup menu, signed in: Start opens the town the game would open anyway; Join joins by invitation code. */
+  | { kind: 'menu'; user: AuthUser; personal: PlayerContext }
   | { kind: 'invite'; user: AuthUser; personal: PlayerContext; code: string }
   /** `player` is the world being played; `personal` the player's own world (they are always in it). */
   | { kind: 'ready'; user: AuthUser; player: PlayerContext; personal: PlayerContext }
@@ -67,7 +78,7 @@ async function clearAccount(): Promise<void> {
  * the game with the player's house and account-backed storage. The game is mounted afresh for every identity,
  * so nothing of one account can leak into the next. Without a backend: the game as in Phase 3a.
  */
-export function SessionGate({ children, connect, deviceSources, redirectTo }: SessionGateProps): React.ReactElement {
+export function SessionGate({ children, connect, deviceSources, redirectTo, askToStart = false }: SessionGateProps): React.ReactElement {
   const [phase, setPhase] = useState<Phase>({ kind: 'connecting', step: 'Connecting to WebTown...' })
   const [panel, setPanel] = useState(false)
   const [worldPanel, setWorldPanel] = useState(false)
@@ -130,9 +141,13 @@ export function SessionGate({ children, connect, deviceSources, redirectTo }: Se
       setPhase({ kind: 'invite', user, personal: player, code })
       return
     }
+    if (askToStart) {
+      setPhase({ kind: 'menu', user, personal: player })
+      return
+    }
     await openWorld(user, player, rememberedWorld(user.id), mine)
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [deviceSources])
+  }, [deviceSources, askToStart])
 
   /**
    * Starts the game in a world: the player's own (`worldId` null or theirs) or one they joined. A world they are
@@ -180,6 +195,33 @@ export function SessionGate({ children, connect, deviceSources, redirectTo }: Se
     await openWorld(current.user, current.personal, worldId, mine)
   }
 
+  /** Start in the menu: the town the game opens without the menu (the player's own unless they switched). */
+  const startFromMenu = (): void => {
+    const current = phaseRef.current
+    if (current.kind !== 'menu') return
+    const mine = ++run.current
+    void openWorld(current.user, current.personal, rememberedWorld(current.user.id), mine)
+  }
+
+  /**
+   * Join in the menu: the existing invitation join (the database checks the code), then that town. A refusal is
+   * thrown back to the menu in the invitation screen's words, and nothing else changes.
+   */
+  const joinFromMenu = async (code: string): Promise<void> => {
+    const current = phaseRef.current
+    if (current.kind !== 'menu') return
+    let worldId: string
+    try {
+      ({ worldId } = await joinWorld(connection.current!.backend, code))
+    } catch (error) {
+      const s = describeInviteError(error)
+      throw new Error(`${s.title}. ${s.message}`)
+    }
+    if (phaseRef.current !== current) return
+    const mine = ++run.current
+    await openWorld(current.user, current.personal, worldId, mine)
+  }
+
   const onState = useCallback((state: SessionState): void => {
     if (state.status === 'starting') {
       setPhase({ kind: 'connecting', step: 'Connecting to WebTown...' })
@@ -205,7 +247,7 @@ export function SessionGate({ children, connect, deviceSources, redirectTo }: Se
       if (!live) return
       connection.current = conn
       if (!conn) {
-        void clearAccount().then(() => setPhase({ kind: 'local', chosen: false }))
+        void clearAccount().then(() => setPhase(askToStart ? { kind: 'local-menu' } : { kind: 'local', chosen: false }))
         return
       }
       const c = new SessionController(conn.auth, redirectTo)
@@ -248,6 +290,8 @@ export function SessionGate({ children, connect, deviceSources, redirectTo }: Se
   }
 
   if (phase.kind === 'connecting') return <Splash text={phase.step} />
+  if (phase.kind === 'menu') return <StartMenu onStart={startFromMenu} onJoin={joinFromMenu} />
+  if (phase.kind === 'local-menu') return <StartMenu onStart={() => setPhase({ kind: 'local', chosen: false })} onJoin={null} />
   if (phase.kind === 'failed') {
     return (
       <Splash text={phase.message} alert>

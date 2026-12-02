@@ -5,6 +5,10 @@
 // is checked to be handed over and given back, and drawing is done with the real mouse. The game instance is
 // found through React's internal fiber on the game container (test-only; nothing is added to the app for it).
 import { test, expect } from '@playwright/test'
+import { pressStartOnLoad } from '../start-menu.mjs'
+
+// WebTown opens on the startup menu; these tests are about the game, so every page presses Start first.
+test.beforeEach(async ({ context }) => { await pressStartOnLoad(context) })
 import { readFileSync } from 'node:fs'
 
 const sleep = ms => new Promise(r => setTimeout(r, ms))

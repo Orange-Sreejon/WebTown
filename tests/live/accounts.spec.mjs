@@ -5,6 +5,10 @@
 // Sketchbook and website repositories set up by the session gate), so every request is the app's real request
 // with the player's real session. Isolation is checked with raw HTTP calls carrying another user's token.
 import { test, expect } from '@playwright/test'
+import { pressStartOnLoad } from '../start-menu.mjs'
+
+// WebTown opens on the startup menu; these tests are about the game, so every page presses Start first.
+test.beforeEach(async ({ context }) => { await pressStartOnLoad(context) })
 import './live-env.mjs'
 
 const LIVE = process.env.WEBTOWN_LIVE === '1'
@@ -136,6 +140,7 @@ test('a guest upgrades to an account with the same id, logs out, and logs back i
 test('linking an email that already has an account changes nothing', async ({ page, browser }) => {
   // An account to collide with.
   const owner = await browser.newPage()
+  await pressStartOnLoad(owner)
   await owner.goto('/')
   await waitForTown(owner)
   const email = `webtown-live-taken-${Date.now()}@example.com`
@@ -160,6 +165,8 @@ test('linking an email that already has an account changes nothing', async ({ pa
 test("one player cannot read or change another player's house, website or drawings", async ({ browser }) => {
   const a = await (await browser.newContext()).newPage()
   const b = await (await browser.newContext()).newPage()
+  await pressStartOnLoad(a)
+  await pressStartOnLoad(b)
   await a.goto('/')
   await b.goto('/')
   await waitForTown(a)

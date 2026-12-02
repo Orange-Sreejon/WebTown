@@ -106,13 +106,15 @@ See "Community Hall" in `docs/TESTING.md`. In short:
   kiosk. The canvas spec covers drawing together. The website spec covers the draft and publishing. The moderation
   spec covers removing, bringing back, locking and clearing.
 - **`npm run test:e2e`:** the Hall stays closed without an account, in Chromium, Firefox and WebKit.
+- **`npm run test:live`** (a real Supabase test project): `tests/live/hall.spec.mjs` checks that the database's
+  canvas and lock announcements reach the other player.
 
 ## Not verified yet, and known limits
 
-- **The Hall's live announcements on real Supabase are not tested yet.** The migrations are on the test project, but
-  no test has checked whether Supabase delivers the Hall's `realtime.send` announcements on `hall:<uuid>` to
-  subscribers the way the stand-in does (H5 in the tasks). If it does not, drawings, saves and locks still arrive, but
-  only when a window reloads, not at once.
+- **The Hall's live announcements on real Supabase are verified (H5).** `tests/live/hall.spec.mjs` shows Supabase
+  delivers the database's `realtime.send` announcements on `hall:<uuid>`: another player had a stored stroke within
+  about a second and heard of a lock within 0.2 s, in 2 of 2 runs. The `website` announcement goes the same way but has
+  no live test of its own.
 - **Clearing an area** can't be undone in one step (see Moderation).
 - **The art:** the kiosk and the easel use the computer and notebook art from the houses.
 - **The stand-in is not Supabase.** It runs the real migrations and policies on PGlite in memory, and everything is
