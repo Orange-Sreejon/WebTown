@@ -8,7 +8,7 @@ the owner's approval; each migration reviewed and dry-run before it is applied r
 - [x] **CH-01 Hall foundation (database only)** - done: migration `20261210090000_community_hall_core.sql`,
   `src/cloud/community.ts`; its 17 tests live in `src/cloud/database/multiplayer-schema.test.ts` (sharing that file's PGlite:
   a separate PGlite made unrelated tests time out intermittently under full-suite load);
-  dry run on the test project lists only this migration. **Not yet applied remotely** (waits for the owner).
+  dry run on the test project lists only this migration. Applied to the test project (found applied on 2 December 2026).
   - In: migration `…_community_hall_core.sql`: `community_halls` (PK `world_id`), `after insert` trigger on
     `worlds` and backfill; `world_moderators`; `community_moderation_log` (append-only); `private.is_hall_moderator`,
     `private.realtime_hall_member` and the `realtime.messages` policies for `hall:<uuid>`; public functions
@@ -30,12 +30,12 @@ the owner's approval; each migration reviewed and dry-run before it is applied r
 - [x] **CH-03 Canvas data** - migration `20261215090000_community_canvas.sql` (strokes, op log, add/hide/restore/
   clear/lock, viewport and catch-up reads, `{ seq, kind }` announcements as hints), client `src/cloud/canvas.ts`
   (validation, strict parsing), tests `src/cloud/database/canvas-schema.test.ts` (21, mutation-checked) and
-  `src/cloud/canvas.test.ts` (7); shim gains `realtime.send`. Not applied remotely.
+  `src/cloud/canvas.test.ts` (7); shim gains `realtime.send`. Applied to the test project.
 - [x] **CH-04 Canvas app** - the easel opens the Community Canvas (`src/components/community-canvas/`, loaded on
   demand from `MultiplayerHost`): pen, marker, eraser, move, palette, sizes, zoom, undo/redo, unsaved-close warning.
   `src/community-canvas/`: geometry (RDP, chunks, view), store (consistency rule), previews (validated, capped,
   15 Hz), session (one read at a time, hint-only announcements throttled to 4/s, outbox with backoff and refusal
-  rollback). Migration `20261220090000_community_canvas_order.sql` (ops commit in seq order; not applied remotely).
+  rollback). Migration `20261220090000_community_canvas_order.sql` (ops commit in seq order; applied to the test project).
   Stand-in delivers `realtime.send` rows. Tests: unit 31, session on PGlite 11 (mutation-checked), window 10,
   two-browser `tests/multiplayer/canvas.spec.mjs`.
   - [ ] **Still open:** H5 on the real project (does Supabase deliver `realtime.send` on `hall:<uuid>` to
@@ -46,7 +46,7 @@ the owner's approval; each migration reviewed and dry-run before it is applied r
   `site-target.test.ts` (4), Hall cases in `SiteStudio.test.tsx` (3).
 - [x] **CH-05 Website data** - `20261225090000_community_website.sql` (draft CAS by revision number, revisions kept
   30 + 10 published, publish/rollback logged, draft lock, `community-assets` bucket and policies, hints on the Hall
-  channel; not applied remotely). Client `src/cloud/community-website.ts` (load draft/published/revision with images,
+  channel; applied to the test project). Client `src/cloud/community-website.ts` (load draft/published/revision with images,
   `CommunityDraftWriter` for the Studio, publish, list, announcement parser). Tests: 16 on PGlite (13 mutations
   caught). Was: migration `…_community_website.sql`, bucket, functions, PGlite tests.
 - [x] **CH-06 Website app** - the kiosk opens the Community Website (`src/components/community-website/`, loaded on
@@ -65,4 +65,16 @@ the owner's approval; each migration reviewed and dry-run before it is applied r
   kiosk windows show a lock at once. Tests: unit 4 + 4 (log text, canvas tools), panel on PGlite 6, session 2, kiosk 1,
   10 mutations caught. Undoing a whole clear at once (not one drawing at a time) is not built.
 - [ ] **CH-08 Live verification** - stand-in and real-project two-player runs, docs (`docs/COMMUNITY-HALL.md`).
+  - [x] Stand-in: `hall`, `canvas`, `community-website` and the new `moderation.spec.mjs` pass (Chromium owner,
+    Firefox resident). The moderation spec caught 6 of 6 mutations in an isolated worktree; with the client's lock
+    check bypassed, the database refused a locked resident's stroke (400, `22023`), and a control without the server
+    check was caught.
+  - [x] Docs: `docs/COMMUNITY-HALL.md` and the Hall section of `docs/TESTING.md`.
+  - [x] Migrations on the test project: all nine applied (`20261228090000_community_lock_hints.sql` on 2 December
+    2026 after a dry run; the other Hall migrations were already there).
+  - [x] Live account tests pass again (`tests/live/accounts.spec.mjs`: the account control's locator was stale since
+    Phase 5).
+  - [ ] Live multiplayer 2.2 fails at its last step (B does not draw A after A walks), 2 of 2 runs, while the
+    stand-in passes; the later live 2 tests are skipped behind it. Being diagnosed.
+  - [ ] H5 on the real project (no live Hall test yet).
 - [ ] **CH-09 Noticeboard** - later milestone, specified separately.

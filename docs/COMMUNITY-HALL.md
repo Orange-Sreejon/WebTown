@@ -87,9 +87,9 @@ The Hall lives in these migrations in `supabase/migrations/`, applied in order a
 | `20261225090000_community_website.sql` | Draft, revisions, publish and rollback, draft lock, the `community-assets` bucket and its policies |
 | `20261228090000_community_lock_hints.sql` | Lock changes announced on the Hall channel |
 
-**None of these has been applied to a real Supabase project yet.** They are tested on PGlite and on the local
-stand-in only. Apply them through the CLI after a dry run, never in the dashboard, and only to a project you have
-confirmed is the right one (see `docs/ACCOUNTS.md`).
+**Where they are applied:** all five are on the test project (four were applied before 2 December 2026, the lock
+hints on 2 December). No production project exists yet. Apply them through the CLI after a dry run, never in the
+dashboard, and only to a project you have confirmed is the right one (see `docs/ACCOUNTS.md`).
 
 `npm run dev:local` runs WebTown against the local Supabase stand-in with every migration, so the Hall works there
 with no project. Open a second browser or a private window and join through an invitation to try it with two players.
@@ -109,9 +109,10 @@ See "Community Hall" in `docs/TESTING.md`. In short:
 
 ## Not verified yet, and known limits
 
-- **Not run against real Supabase.** It is unknown whether Supabase delivers the Hall's `realtime.send`
-  announcements on `hall:<uuid>` to subscribers the way the stand-in does (H5 in the tasks). If it does not, drawings,
-  saves and locks still arrive, but only when a window reloads, not at once.
+- **The Hall's live announcements on real Supabase are not tested yet.** The migrations are on the test project, but
+  no test has checked whether Supabase delivers the Hall's `realtime.send` announcements on `hall:<uuid>` to
+  subscribers the way the stand-in does (H5 in the tasks). If it does not, drawings, saves and locks still arrive, but
+  only when a window reloads, not at once.
 - **Clearing an area** can't be undone in one step (see Moderation).
 - **The art:** the kiosk and the easel use the computer and notebook art from the houses.
 - **The stand-in is not Supabase.** It runs the real migrations and policies on PGlite in memory, and everything is

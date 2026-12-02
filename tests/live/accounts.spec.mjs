@@ -20,8 +20,14 @@ async function session(page) {
   })
 }
 
+/**
+ * The account control (Guest, or the player's name after an upgrade). Since Phase 5 the bar also holds the town button,
+ * which has the same class, so take the first one in the bar.
+ */
+const account = page => page.locator('.ac-corner-bar > .ac-corner').first()
+
 async function waitForTown(page) {
-  await expect(page.locator('.ac-corner')).toBeVisible({ timeout: 120_000 })
+  await expect(account(page)).toBeVisible({ timeout: 120_000 })
   await page.waitForFunction(async () => {
     const { activeCloud } = await import('/src/cloud/cloud-session.ts')
     return activeCloud() !== null
@@ -48,7 +54,7 @@ async function rpcAs(token, fn, args) {
 test('a guest plays at once, keeps the same identity and town across reloads, and their work persists', async ({ page }) => {
   await page.goto('/')
   await waitForTown(page)
-  await expect(page.locator('.ac-corner')).toContainText('Guest')
+  await expect(account(page)).toContainText('Guest')
   const first = await session(page)
   expect(first.user.is_anonymous).toBe(true)
   const me = await player(page)
@@ -102,7 +108,7 @@ test('a guest upgrades to an account with the same id, logs out, and logs back i
   const email = `webtown-live-${Date.now()}-${Math.floor(Math.random() * 1e6)}@example.com`
   const password = 'live-test-password-1'
 
-  await page.locator('.ac-corner').click()
+  await account(page).click()
   await page.getByLabel('Email').fill(email)
   await page.getByRole('button', { name: 'Send confirmation link' }).click()
   // The test project has "Confirm email" off, so the address is linked at once; the password step follows.
@@ -133,7 +139,7 @@ test('linking an email that already has an account changes nothing', async ({ pa
   await owner.goto('/')
   await waitForTown(owner)
   const email = `webtown-live-taken-${Date.now()}@example.com`
-  await owner.locator('.ac-corner').click()
+  await account(owner).click()
   await owner.getByLabel('Email').fill(email)
   await owner.getByRole('button', { name: 'Send confirmation link' }).click()
   await expect(owner.getByRole('heading', { name: 'Choose a password' })).toBeVisible()
@@ -142,7 +148,7 @@ test('linking an email that already has an account changes nothing', async ({ pa
   await page.goto('/')
   await waitForTown(page)
   const guest = await session(page)
-  await page.locator('.ac-corner').click()
+  await account(page).click()
   await page.getByLabel('Email').fill(email)
   await page.getByRole('button', { name: 'Send confirmation link' }).click()
   await expect(page.getByText('neither is merged')).toBeVisible()
