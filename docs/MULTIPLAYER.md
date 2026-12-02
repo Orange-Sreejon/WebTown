@@ -21,9 +21,15 @@ everyone else walk around, in the town and inside the same house, and can wave. 
 - **Live state** goes over Supabase Realtime, one private channel per world (`world:<id>`), never through the
   database tables. Only members can use a world's channel: the policies on `realtime.messages` check membership
   with the player's own login.
-  - Presence says who is connected and where they stand (re-sent at most once a second while walking).
-  - Movement is broadcast at most 10 times a second while walking, once when stopping, and not at all when
-    standing.
+  - Presence says who is connected and in which scene. It is published when a player joins and when they change
+    scene, never while walking: Supabase closes the channel of a client sending more than 5 presence updates in 30
+    seconds ([limits](https://supabase.com/docs/guides/realtime/limits)), so WebTown sends at most 4 in any 30
+    seconds and holds extra ones until a slot is free.
+  - Movement is broadcast at most 10 times a second while walking, once when stopping, once on a scene change, and
+    not at all when standing. When someone new arrives, everyone already there sends their position once, and a
+    standing player moved by the game (not by walking) sends theirs once too.
+  - If Supabase closes the channel, the game opens it again by itself (after 1 s, then 2, 4... up to 15 s) and shows
+    "Reconnecting..." meanwhile.
   - Waves and emotes are broadcast too.
 - **Drawing other players**: positions are drawn a little in the past (about 170 ms, more for a slow sender), between
   received positions, so they walk smoothly and never step back. Names and looks come from the member list in the

@@ -74,7 +74,11 @@ the owner's approval; each migration reviewed and dry-run before it is applied r
     2026 after a dry run; the other Hall migrations were already there).
   - [x] Live account tests pass again (`tests/live/accounts.spec.mjs`: the account control's locator was stale since
     Phase 5).
-  - [ ] Live multiplayer 2.2 fails at its last step (B does not draw A after A walks), 2 of 2 runs, while the
-    stand-in passes; the later live 2 tests are skipped behind it. Being diagnosed.
+  - [x] Live multiplayer: 18 passed, 1 skipped (the expired invitation needs `expired-invite.mjs` first). It had
+    failed because WebTown re-published presence up to once a second while walking, and Supabase closes the channel
+    of a client sending more than 5 presence updates in 30 s (ClientPresenceRateLimitReached); the adapter then never
+    rejoined. Fixed: presence only on joining and scene changes (at most 4 in 30 s, `world-session.ts`), positions
+    as moves, the adapter reopens a channel the server closed (`supabase-backend.ts`), and the stand-in and the
+    in-memory hub enforce Supabase's limit so the tests catch it.
   - [ ] H5 on the real project (no live Hall test yet).
 - [ ] **CH-09 Noticeboard** - later milestone, specified separately.

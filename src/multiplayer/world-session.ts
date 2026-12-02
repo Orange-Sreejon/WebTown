@@ -51,8 +51,18 @@ export interface WorldSessionOptions {
   lostAfterMs?: number
 }
 
-/** Presence is re-published at most this often while the player moves. */
-export const PRESENCE_INTERVAL_MS = 1000
+/**
+ * Presence says who is here and in which scene; positions travel as moves. Supabase Realtime closes the channel of a
+ * client that sends more than 5 presence updates (track or untrack) in any 30 s, on every plan
+ * (https://supabase.com/docs/guides/realtime/limits), so presence is published on joining and on scene changes
+ * only, and never more than this many times per window (one under the limit). Extra changes wait for a free slot.
+ */
+export const PRESENCE_LIMIT = 4
+export const PRESENCE_WINDOW_MS = 30_000
+/** After someone new appears, this player's position is sent once, this long later (joins arriving together share it). */
+export const HELLO_DELAY_MS = 250
+/** A standing jump is sent this long after RESYNC_MS has passed since the previous move (network jitter). */
+export const JUMP_MARGIN_MS = 300
 /** Someone missing from presence for this long has left (a reconnect briefly empties presence). */
 export const LEAVE_GRACE_MS = 1500
 /** Unknown users in presence refresh the member list at most this often. */
@@ -135,8 +145,11 @@ export class WorldSession implements MultiplayerLink {
   private synced = false
   private local: LocalState | null = null
   private tracked: PresenceMeta | null = null
-  private lastTrackAt = -Infinity
+  /** When presence was published, within the last PRESENCE_WINDOW_MS (oldest first). Kept across rejoins. */
+  private readonly trackTimes: number[] = []
   private trackTimer: ReturnType<typeof setTimeout> | null = null
+  private helloTimer: ReturnType<typeof setTimeout> | null = null
+  private jumpTimer: ReturnType<typeof setTimeout> | null = null
   private lostTimer: ReturnType<typeof setTimeout> | null = null
   private leaveTimer: ReturnType<typeof setTimeout> | null = null
   private pollTimer: ReturnType<typeof setInterval> | null = null
@@ -228,21 +241,42 @@ export class WorldSession implements MultiplayerLink {
     const previous = this.local
     this.local = state
     const sceneChanged = previous !== null && previous.scene !== state.scene
-    const stopped = previous !== null && previous.walking && !state.walking
-    const moved = previous === null || previous.x !== state.x || previous.y !== state.y || previous.facing !== state.facing
-    if (this.tracked === null || sceneChanged || stopped) {
-      this.trackNow(now)
-    } else if (moved) {
-      this.scheduleTrack(now)
-    }
+    // Presence only when it changes: the first time, and on a scene change. Walking and stopping are moves.
+    if (this.tracked === null || sceneChanged) this.requestTrack(now)
 
-    // Movement: 10 a second at most while walking, one when stopping, one on a scene change, nothing standing.
+    // Movement: 10 a second at most while walking, one when stopping, one on every scene change (presence may wait
+    // for its budget, so the move is what tells the others at once), nothing standing.
     const sent = this.lastSent
-    const sceneMove = sent !== null && sent.scene !== state.scene
+    const sceneMove = sceneChanged || (sent !== null && sent.scene !== state.scene)
     const stopMove = sent !== null && sent.walking && !state.walking
     const changed = sent === null || sent.x !== state.x || sent.y !== state.y || sent.facing !== state.facing
     const due = now - this.lastMoveSentAt >= MOVE_INTERVAL_MS
-    if (sceneMove || stopMove || (state.walking && changed && due)) this.sendMove(state, now)
+    if (sceneMove || stopMove || (state.walking && changed && due)) {
+      this.sendMove(state, now)
+      return
+    }
+    // Moved without walking (placed somewhere by the game, e.g. inside the door after a furniture save): one move,
+    // since presence no longer follows the position. Receivers refuse a jump within RESYNC_MS of the previous move
+    // (too fast), so it waits until it will be taken as a jump.
+    const reported = sent ?? this.tracked
+    const jumped = !state.walking && reported !== null && Math.hypot(reported.x - state.x, reported.y - state.y) > 0.5
+    if (jumped) this.sendJump(now)
+  }
+
+  /** Sends the standing position once receivers will accept it as a jump (now, or after the resync time). */
+  private sendJump(now: number): void {
+    if (this.jumpTimer) return
+    const ready = this.lastMoveSentAt + RESYNC_MS + JUMP_MARGIN_MS
+    if (now >= ready) {
+      if (this.local) this.sendMove(this.local, now)
+      return
+    }
+    this.jumpTimer = setTimeout(() => {
+      this.jumpTimer = null
+      const s = this.local
+      const sent = this.lastSent ?? this.tracked
+      if (s && !s.walking && sent && Math.hypot(sent.x - s.x, sent.y - s.y) > 0.5) this.sendMove(s, this.o.now())
+    }, ready - now)
   }
 
   private sendMove(state: LocalState, now: number): void {
@@ -265,25 +299,45 @@ export class WorldSession implements MultiplayerLink {
     }
   }
 
-  private trackNow(now: number): void {
-    const meta = this.presenceMeta()
-    if (!meta) return
-    if (this.trackTimer) {
-      clearTimeout(this.trackTimer)
-      this.trackTimer = null
-    }
-    this.tracked = meta
-    this.lastTrackAt = now
-    if (this.channel && this._status === 'joined') this.channel.track({ ...meta })
-  }
-
-  private scheduleTrack(now: number): void {
+  /** Publishes presence now if the budget allows, otherwise once a slot is free (with the state of that moment). */
+  private requestTrack(now: number): void {
     if (this.trackTimer) return
-    const wait = Math.max(0, this.lastTrackAt + PRESENCE_INTERVAL_MS - now)
+    const wait = this.trackWait(now)
+    if (wait <= 0) {
+      this.trackNow(now)
+      return
+    }
     this.trackTimer = setTimeout(() => {
       this.trackTimer = null
-      this.trackNow(this.o.now())
+      this.requestTrack(this.o.now())
     }, wait)
+  }
+
+  /** How long until presence may be published again (0: now). */
+  private trackWait(now: number): number {
+    while (this.trackTimes.length > 0 && now - this.trackTimes[0]! >= PRESENCE_WINDOW_MS) this.trackTimes.shift()
+    return this.trackTimes.length < PRESENCE_LIMIT ? 0 : this.trackTimes[0]! + PRESENCE_WINDOW_MS - now
+  }
+
+  private trackNow(now: number): void {
+    const meta = this.presenceMeta()
+    // Not joined: nothing is sent, and the join publishes it.
+    if (!meta || !this.channel || this._status !== 'joined') return
+    this.tracked = meta
+    this.trackTimes.push(now)
+    this.channel.track({ ...meta })
+  }
+
+  /**
+   * Someone new is here: send this player's position once, so they see where this player is now (presence only
+   * holds where this player was when it was last published).
+   */
+  private scheduleHello(): void {
+    if (this.helloTimer) return
+    this.helloTimer = setTimeout(() => {
+      this.helloTimer = null
+      if (this.local) this.sendMove(this.local, this.o.now())
+    }, HELLO_DELAY_MS)
   }
 
   // ── Reading ────────────────────────────────────────────────────────────────────────────────────────────
@@ -372,9 +426,9 @@ export class WorldSession implements MultiplayerLink {
   }
 
   private clearTimers(): void {
-    for (const t of [this.trackTimer, this.lostTimer, this.leaveTimer]) if (t) clearTimeout(t)
+    for (const t of [this.trackTimer, this.lostTimer, this.leaveTimer, this.helloTimer, this.jumpTimer]) if (t) clearTimeout(t)
     if (this.pollTimer) clearInterval(this.pollTimer)
-    this.trackTimer = this.lostTimer = this.leaveTimer = this.pollTimer = null
+    this.trackTimer = this.lostTimer = this.leaveTimer = this.helloTimer = this.jumpTimer = this.pollTimer = null
   }
 
   /** The database says this player is not in the world (any more): leave, show nobody, and say so. */
@@ -396,13 +450,10 @@ export class WorldSession implements MultiplayerLink {
       this.lostTimer = null
       this.setStatus('joined')
       this.pollTimer ??= setInterval(() => this.membersChanged(), MEMBER_POLL_MS)
-      // Presence does not survive a rejoin; publish it again.
-      const meta = this.presenceMeta()
-      if (meta) {
-        this.tracked = meta
-        this.lastTrackAt = this.o.now()
-        this.channel?.track({ ...meta })
-      }
+      // Presence does not survive a rejoin: publish it again (within the budget). It holds the current position, so
+      // whoever is here sees this player at the right place.
+      this.tracked = null
+      this.requestTrack(this.o.now())
       return
     }
     if (detail?.fatal) {
@@ -468,6 +519,7 @@ export class WorldSession implements MultiplayerLink {
         changed = true
         if (this.synced) this.emit({ kind: 'joined', userId, name: fallbackName(member.displayName) })
         this.takePending(r, now)
+        this.scheduleHello()
       } else if (known.sessionId !== meta.s) {
         // A newer session of this player (another tab, or a reload): start over from its presence, and pick up a
         // name or look they may have changed meanwhile.
@@ -478,7 +530,9 @@ export class WorldSession implements MultiplayerLink {
         })
         changed = true
         this.takePending(known, now)
-      } else if (known.scene !== meta.sc) {
+        this.scheduleHello()
+      } else if (known.scene !== meta.sc && meta.q >= known.lastSeq) {
+        // Presence can lag behind moves (it is published within a budget); a move already reported anything newer.
         Object.assign(known, { scene: meta.sc, x: meta.x, y: meta.y, facing: meta.f, walking: false, snap: true, samples: [sample] })
         changed = true
       } else if (meta.q >= known.lastSeq && now - known.lastMoveAt > PRESENCE_STALE_MS) {

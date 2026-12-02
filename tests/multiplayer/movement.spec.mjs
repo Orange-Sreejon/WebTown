@@ -92,6 +92,9 @@ test('walking together: smooth, throttled, reconnect-safe, house-aware and priva
     await hold(b.page, 'a', 400)
     const bMoved = await feet(b.page)
     await expect.poll(async () => (await drawn(a.page, 'InteriorScene'))[0]).toMatchObject({ x: bMoved.x, y: bMoved.y })
+
+    // Supabase shuts the channel of a client sending more than 5 presence updates in 30 s; nobody got there.
+    expect((await emulator('/__test/stats')).presenceLimit, 'a channel was shut for too many presence updates').toEqual([])
   } finally {
     await a.browser.close()
     await b.browser.close()

@@ -23,6 +23,15 @@ export class MemoryHub {
   allow: (userId: string, topic: string) => boolean = () => true
   /** How many presence changes each topic had (track, join, leave). */
   readonly presenceUpdates = new Map<string, number>()
+  /** Every presence publish (track), with the time it was made. */
+  readonly tracks: Array<{ userId: string; topic: string; at: number; meta: Record<string, unknown> }> = []
+  /**
+   * Supabase Realtime's limit: a client sending more than `max` presence updates in any `windowMs` has its channel
+   * closed (https://supabase.com/docs/guides/realtime/limits). On by default, like the real service; `null` turns it off.
+   */
+  presenceLimit: { max: number; windowMs: number } | null = { max: 5, windowMs: 30_000 }
+  /** Channels closed for going over the presence limit. */
+  readonly presenceLimitClosed: Array<{ userId: string; topic: string; at: number }> = []
   /** Every broadcast that went out, for assertions. */
   readonly sent: Array<{ from: string; topic: string; event: string; payload: unknown }> = []
 
@@ -57,8 +66,26 @@ export class MemoryHub {
 
   /** @internal */
   track(s: Sub, meta: Record<string, unknown>): void {
+    if (!s.joined) {
+      s.meta = meta
+      return
+    }
+    const now = Date.now()
+    this.tracks.push({ userId: s.client.userId, topic: s.topic, at: now, meta })
+    const limit = this.presenceLimit
+    if (limit) {
+      const recent = this.tracks.filter(t => t.userId === s.client.userId && now - t.at < limit.windowMs).length
+      if (recent > limit.max) {
+        // What Supabase does: the channel is shut down, and everyone else sees this presence go.
+        this.presenceLimitClosed.push({ userId: s.client.userId, topic: s.topic, at: now })
+        s.joined = false
+        s.handlers.onStatus('closed', { message: 'ClientPresenceRateLimitReached' })
+        this.presenceChanged(s.topic)
+        return
+      }
+    }
     s.meta = meta
-    if (s.joined) this.presenceChanged(s.topic)
+    this.presenceChanged(s.topic)
   }
 
   /** @internal */

@@ -55,6 +55,8 @@ beforeEach(() => {
   hub = new MemoryHub()
 })
 afterEach(() => {
+  // Supabase closes a channel that sends more than 5 presence updates in 30 s; no test may ever get there.
+  expect(hub.presenceLimitClosed).toEqual([])
   for (const s of sessions.splice(0)) s.stop()
   vi.useRealTimers()
 })
@@ -253,6 +255,33 @@ describe('receiving', () => {
     expect(a.remotes('town', Date.now())[0]!.x).toBeCloseTo(Math.round(x * 10) / 10, 1)
   })
 
+  it('shows a standing player placed somewhere else by the game (no walk), with one move', async () => {
+    const { s: a } = join(1)
+    const { s: b } = join(2)
+    await settle(RESYNC_MS + 500)
+    const before = moves().length
+    stand(b, 300, { y: 140 })
+    await settle(200)
+    stand(b, 300, { y: 140 })
+    await settle(RESYNC_MS)
+    expect(moves().length - before).toBe(1)
+    expect(a.remotes('town', Date.now()).map(r => [r.x, r.y])).toEqual([[300, 140]])
+    expect(hub.tracks.filter(t => t.userId === uid(2)).length).toBe(1)
+  })
+  it('sends a standing jump soon after walking only once receivers take it as a jump, and then they show it', async () => {
+    const { s: a } = join(1)
+    const { s: b } = join(2)
+    await settle(RESYNC_MS + 500)
+    const x = await walkRight(b, 100, 500)
+    stand(b, x)
+    await settle(100)
+    stand(b, 300, { y: 140 }) // placed by the game, at once after stopping
+    await settle(RESYNC_MS - 500)
+    expect(a.remotes('town', Date.now())[0]!.x).toBeCloseTo(Math.round(x * 10) / 10, 1) // not yet: it would be refused
+    await settle(1500)
+    expect(a.remotes('town', Date.now()).map(r => [r.x, r.y])).toEqual([[300, 140]])
+    expect(a.dropped).toBe(0)
+  })
   it('never carries movement into another world', async () => {
     const { s: a } = join(1)
     const { s: c } = join(3, OTHER)
