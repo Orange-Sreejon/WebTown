@@ -1,6 +1,7 @@
 // Shared steps for the two-player tests. The game instance is found through React's internal fiber on the game
 // container (test-only; nothing is added to the app for it), as in tests/e2e.
 import { chromium, firefox, expect } from '@playwright/test'
+import { pressStartOnLoad } from '../start-menu.mjs'
 
 export const EMULATOR = 'http://127.0.0.1:54399'
 export const BASE = 'http://127.0.0.1:5181'
@@ -10,6 +11,8 @@ export async function launchPlayer(kind, base = BASE) {
   const browser = await (kind === 'firefox' ? firefox : chromium).launch()
   // Small: every page renders the game in software WebGL on one machine.
   const context = await browser.newContext({ viewport: { width: 960, height: 600 }, baseURL: base })
+  // WebTown opens on the startup menu; these tests play, so they press Start (an invitation link skips the menu).
+  await pressStartOnLoad(context)
   const page = await context.newPage()
   page.on('pageerror', e => console.log(`[${kind}] page error: ${e.message}`))
   return { browser, context, page, kind }

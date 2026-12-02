@@ -3,6 +3,7 @@
 // engine's own history; that audio really comes out is read from an analyser on the master output. Listening is
 // still a person's job (see docs/TESTING.md).
 import { test, expect } from '@playwright/test'
+import { pressStartOnLoad } from '../start-menu.mjs'
 
 test.describe.configure({ mode: 'serial' })
 
@@ -49,7 +50,9 @@ async function walk(key, ms) {
 }
 
 test.beforeAll(async ({ browser }) => {
-  page = await (await browser.newContext({ viewport: { width: 1280, height: 800 } })).newPage()
+  const context = await browser.newContext({ viewport: { width: 1280, height: 800 } })
+  await pressStartOnLoad(context)
+  page = await context.newPage()
   page.on('pageerror', e => pageErrors.push(e.message))
   // Count every AudioContext the page makes: there must be exactly one (Phaser's own is switched off).
   await page.addInitScript(() => {

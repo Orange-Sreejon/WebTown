@@ -101,7 +101,7 @@ const submit = async (): Promise<void> => {
   await settle()
 }
 
-async function mount(server: FakeAuthServer | null, backend = fakeBackend()): Promise<ReturnType<typeof fakeBackend>> {
+async function mount(server: FakeAuthServer | null, backend = fakeBackend(), askToStart = false): Promise<ReturnType<typeof fakeBackend>> {
   const connect = async (): Promise<Connection | null> => {
     if (!server) return null
     const auth = server.port()
@@ -110,10 +110,82 @@ async function mount(server: FakeAuthServer | null, backend = fakeBackend()): Pr
     backend.rpc = async (fn, args) => { (backend as unknown as { as(id: string): void }).as(server.savedSession ?? ''); return original(fn, args) }
     return { auth, backend }
   }
-  act(() => root.render(<SessionGate connect={connect} redirectTo="https://webtown.example/"><Game /></SessionGate>))
+  act(() => root.render(<SessionGate connect={connect} redirectTo="https://webtown.example/" askToStart={askToStart}><Game /></SessionGate>))
   await settle()
   return backend
 }
+
+describe('the startup menu (askToStart)', () => {
+  const game = (): Element | null => container.querySelector('[data-testid="game"]')
+  const menu = (): Element | null => container.querySelector('[role="alertdialog"]')
+
+  it('comes first without a backend: no game behind it; Start plays on this device only', async () => {
+    await mount(null, fakeBackend(), true)
+    expect(menu()?.textContent).toContain('Do you wish to join?')
+    expect(game()).toBeNull()
+    expect(mounts).toBe(0)
+    await click(button('Start'))
+    expect(menu()).toBeNull()
+    expect(text()).toContain('can-edit-house-a:true')
+    expect(text()).toContain('label:Saved on this device only')
+    expect(mounts).toBe(1)
+  })
+
+  it('comes after a guest signs in, before the town opens; Start opens their own town in their house', async () => {
+    const server = new FakeAuthServer()
+    await mount(server, fakeBackend(), true)
+    expect(server.users.size).toBe(1)
+    expect(menu()).not.toBeNull()
+    expect(game()).toBeNull()
+    expect(activeCloud()).toBeNull()
+    await click(button('Start'))
+    expect(text()).toContain('can-edit-house-a:true owned:house-a label:Saved to your guest account')
+    expect(activeCloud()?.player.ownedSlot).toBe('house-a')
+    expect(mounts).toBe(1)
+  })
+
+  it('Cancel starts no game and opens no town', async () => {
+    const server = new FakeAuthServer()
+    await mount(server, fakeBackend(), true)
+    await click(button('Cancel'))
+    expect(menu()).toBeNull()
+    expect(game()).toBeNull()
+    expect(activeCloud()).toBeNull()
+    expect(findButton('WEBTOWN')).toBeDefined()
+    expect(mounts).toBe(0)
+  })
+
+  it('keeps movement keys away from the game: there is no game until Start', async () => {
+    await mount(null, fakeBackend(), true)
+    for (const key of ['w', 'a', 's', 'd', 'e', 'ArrowUp']) {
+      act(() => { window.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true })) })
+    }
+    // S on the window is not the dialog's S: the dialog only listens to keys inside it.
+    expect(menu()).not.toBeNull()
+    expect(game()).toBeNull()
+  })
+
+  it('without a backend, Join explains that there are no worlds to join, and nothing starts', async () => {
+    await mount(null, fakeBackend(), true)
+    await click(button('Join'))
+    type('Invitation code', 'ABCD-EFGH-JKMN')
+    await submit()
+    expect(container.querySelector('[role="alert"]')?.textContent).toMatch(/needs WebTown online/)
+    expect(game()).toBeNull()
+  })
+
+  it('an invitation link still goes straight to the invitation, not the menu', async () => {
+    window.history.replaceState(null, '', '/?invite=ABCD-EFGH-JKMN')
+    try {
+      const server = new FakeAuthServer()
+      await mount(server, fakeBackend(), true)
+      expect(menu()).toBeNull()
+      expect(container.querySelector('#mp-invite-title')).not.toBeNull()
+    } finally {
+      window.history.replaceState(null, '', '/')
+    }
+  })
+})
 
 describe('without a backend', () => {
   it('runs the game as before, on this device only, with no account control', async () => {

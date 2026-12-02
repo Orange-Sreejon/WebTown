@@ -2,6 +2,7 @@
 // WebKit: Tab and Enter, autocomplete, closing tags and brackets as you type, bracket matching, Format, warnings,
 // and the dark theme (saved on the device, never touching the website).
 import { test, expect } from '@playwright/test'
+import { pressStartOnLoad } from '../start-menu.mjs'
 
 test.describe.configure({ mode: 'serial' })
 
@@ -74,6 +75,7 @@ const options = page => page.locator('.cm-tooltip-autocomplete li')
 let page
 test.beforeAll(async ({ browser }) => {
   page = await browser.newPage({ viewport: { width: 1400, height: 900 } })
+  await pressStartOnLoad(page)
   await openStudio(page, 'house-e')
 })
 test.afterAll(async () => { await page.close() })

@@ -14,6 +14,7 @@
 // Every test guest is named `LT <run> ...`. Nothing is deleted. Anonymous sign-ins per run: 8 Node guests + 2
 // browsers = 10 (group 3 reuses a group-1 guest).
 import { test, expect } from '@playwright/test'
+import { pressStartOnLoad } from '../start-menu.mjs'
 import './live-env.mjs'
 import {
   createInvite, drawn, feet, joinWithLink, launchPlayer, me, placeInTown, quietly, recordBubbles, bubbles,
@@ -404,6 +405,7 @@ test.describe('live 2: two players in two browsers (Chromium owner, Firefox resi
 
     b.context = await b.browser.newContext({ storageState: state, viewport: { width: 960, height: 600 }, baseURL: APP })
     await b.context.addInitScript(PAGE_PROBES)
+    await pressStartOnLoad(b.context)
     b.page = await b.context.newPage()
     b.page.on('pageerror', e => console.log(`[firefox] page error: ${e.message}`))
     await quietly([a], async () => {

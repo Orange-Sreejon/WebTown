@@ -1,0 +1,273 @@
+/*
+ * The startup menu, after the references in game-ui/: a retro monitor (gameui-1.jpg) holding a speech-bubble dialog
+ * on parchment (gameui2-.jpg). Flat colours, hard edges and bevels only. Everything is sized in `em` from one font
+ * size, so the dialog keeps its proportions from small phones to desktops.
+ */
+
+.sm-screen {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 12px;
+  background: #000;
+  font: bold clamp(12px, 2.4vw, 17px) / 1.3 monospace;
+  overflow: auto;
+}
+
+/* The monitor: pale bezel, then a checkered border around the dark glass. */
+.sm-monitor {
+  width: min(40em, 100%);
+  padding: 1.1em 1.1em 0.6em;
+  background: #dfe8d4;
+  border: 3px solid #2d3a2a;
+  border-radius: 0.6em;
+}
+.sm-glass {
+  padding: 1.1em;
+  border: 3px solid #2d3a2a;
+  background: repeating-conic-gradient(#34433a 0 25%, #1c2823 0 50%) 0 0 / 6px 6px;
+}
+.sm-desk {
+  min-height: 21em;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1.2em 1em;
+  background: #0f1c1e;
+  border-radius: 0.4em;
+}
+.sm-power {
+  position: relative;
+  width: 2em;
+  height: 1.7em;
+  margin: 0.5em auto 0;
+  border: 3px solid #2d3a2a;
+  background: #dfe8d4;
+  box-sizing: border-box;
+}
+/* The power symbol: a ring open at the top, and a short bar through the gap. */
+.sm-power::before {
+  content: '';
+  position: absolute;
+  left: calc(50% - 0.45em);
+  top: calc(50% - 0.45em);
+  width: 0.9em;
+  height: 0.9em;
+  box-sizing: border-box;
+  border: 2px solid #2d3a2a;
+  border-top-color: transparent;
+  border-radius: 50%;
+}
+.sm-power::after {
+  content: '';
+  position: absolute;
+  left: calc(50% - 1px);
+  top: 0.15em;
+  width: 2px;
+  height: 0.6em;
+  background: #2d3a2a;
+}
+
+/* The bubble. */
+.sm-scene {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: min(27em, 100%);
+}
+.sm-bubble {
+  position: relative;
+  width: 100%;
+  margin: 0 0 0.6em;
+  padding: 0.9em 0.8em 0.8em;
+  box-sizing: border-box;
+  background: #e8dbb0;
+  /* a faint paper grain, in two pixel-sized dots */
+  background-image: radial-gradient(#d9c99a 1px, transparent 1px);
+  background-size: 5px 5px;
+  color: #2a2117;
+  border: 3px solid #3b2f22;
+  border-radius: 0.7em;
+}
+/*
+ * The tail: a square of parchment turned 45 degrees with only its two lower sides outlined. Its top half covers the
+ * bubble's bottom outline, so the bubble opens into the tail.
+ */
+.sm-bubble::after {
+  content: '';
+  position: absolute;
+  left: calc(50% - 0.6em);
+  bottom: calc(-0.6em - 1px);
+  width: 1.2em;
+  height: 1.2em;
+  background: #e8dbb0;
+  border-right: 3px solid #3b2f22;
+  border-bottom: 3px solid #3b2f22;
+  transform: rotate(45deg);
+  box-sizing: border-box;
+}
+
+.sm-head {
+  display: flex;
+  align-items: center;
+  gap: 0.5em;
+}
+.sm-warning {
+  width: 2.4em;
+  height: 2.4em;
+  flex: none;
+}
+.sm-title {
+  margin: 0;
+  font-size: 1.35em;
+  letter-spacing: 0.02em;
+}
+.sm-text {
+  margin: 0.5em 0 0.8em 2.9em;
+  font-weight: normal;
+}
+/* Above the tail, whose top half sits inside the bubble. */
+.sm-buttons {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  gap: 0.6em;
+  padding-top: 0.7em;
+  border-top: 2px solid #b9a87a;
+}
+
+/* Bevelled buttons: light top-left, dark bottom-right; pressed inverts it; focus is the dotted inner ring. */
+.sm-button {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  padding: 0.45em 0.4em;
+  font: inherit;
+  color: #2a2117;
+  background: #e2d3a2;
+  border: 2px solid;
+  border-color: #fff4d0 #6e6043 #6e6043 #fff4d0;
+  outline: 2px solid #3b2f22;
+  outline-offset: 0;
+  border-radius: 0.15em;
+  cursor: pointer;
+}
+.sm-button:hover:not(:disabled) {
+  background: #ecdfb3;
+}
+.sm-button:active:not(:disabled) {
+  border-color: #6e6043 #fff4d0 #fff4d0 #6e6043;
+  padding: calc(0.45em + 1px) calc(0.4em - 1px) calc(0.45em - 1px) calc(0.4em + 1px);
+}
+.sm-button:focus-visible::after,
+.sm-button:focus::after {
+  content: '';
+  position: absolute;
+  inset: 3px;
+  border: 1px dotted #2a2117;
+  pointer-events: none;
+}
+.sm-button:disabled {
+  color: #8e7f5b;
+  cursor: default;
+}
+.sm-key {
+  text-decoration: underline;
+}
+
+.sm-field {
+  display: grid;
+  gap: 0.3em;
+  margin: 0 0 0.6em 2.9em;
+  font-weight: normal;
+}
+.sm-input {
+  font: inherit;
+  font-weight: bold;
+  letter-spacing: 0.08em;
+  padding: 0.35em 0.4em;
+  color: #2a2117;
+  background: #fffbea;
+  border: 2px solid;
+  border-color: #6e6043 #fff4d0 #fff4d0 #6e6043;
+  outline: 2px solid #3b2f22;
+  border-radius: 0;
+}
+.sm-input:focus {
+  outline-color: #000;
+}
+.sm-error {
+  margin: 0 0 0.6em 2.9em;
+  font-weight: bold;
+  color: #8c1d12;
+}
+
+/* After Cancel: the desktop with one icon, as in gameui-1.jpg. */
+.sm-desktop {
+  align-self: stretch;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 1em;
+}
+.sm-icon {
+  display: grid;
+  justify-items: center;
+  gap: 0.35em;
+  padding: 0.4em;
+  font: inherit;
+  color: #d7e6c3;
+  background: none;
+  border: 1px dotted transparent;
+  cursor: pointer;
+}
+.sm-icon:focus-visible,
+.sm-icon:focus {
+  outline: none;
+  border-color: #d7e6c3;
+}
+.sm-icon:hover .sm-folder {
+  background: #ead96f;
+}
+.sm-folder {
+  position: relative;
+  width: 3em;
+  height: 2.2em;
+  background: #d9c85a;
+  border: 2px solid #9b8a2a;
+  box-sizing: border-box;
+}
+.sm-folder::before {
+  content: '';
+  position: absolute;
+  top: -0.6em;
+  left: -2px;
+  width: 1.3em;
+  height: 0.6em;
+  background: #d9c85a;
+  border: 2px solid #9b8a2a;
+  border-bottom: 0;
+  box-sizing: border-box;
+}
+.sm-icon-label {
+  letter-spacing: 0.08em;
+}
+.sm-hint {
+  margin: 0;
+  font-weight: normal;
+  color: #9fb38f;
+}
+
+@media (max-width: 420px) {
+  .sm-text,
+  .sm-field,
+  .sm-error {
+    margin-left: 0;
+  }
+  .sm-desk {
+    min-height: 18em;
+  }
+}
