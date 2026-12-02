@@ -1,4 +1,4 @@
-import { createClient, type RealtimeChannel, type SupabaseClient, type User } from '@supabase/supabase-js'
+import { createClient, type SupabaseClient, type User } from '@supabase/supabase-js'
 import { AuthError, type AuthErrorCode, type AuthPort, type AuthUser } from './auth'
 import { CloudError, type Bucket, type CloudBackend } from './backend'
 import type { CloudConfig } from './config'
@@ -197,14 +197,24 @@ function supabaseBackend(client: SupabaseClient): CloudBackend {
 /**
  * A world's channel on Supabase Realtime: private (authorised by RLS on `realtime.messages` with the user's
  * JWT, which supabase-js keeps up to date), presence keyed by the game session, broadcast to the others only.
- * supabase-js reconnects and rejoins by itself; the session re-tracks presence on every join. Nothing is sent
+ * supabase-js rejoins by itself after an error or a timeout (a channel the server closes is reopened here, see
+ * below); the session re-tracks presence on every join. Nothing is sent
  * while the channel is not joined, so movement never falls back to Realtime's REST endpoint.
  *
  * Opening a topic that is still being left (Retry, or a new session for the same world) waits for the old channel
  * to close first: supabase-js hands back the existing channel object for a topic until the server has answered the
  * leave, and a channel that is leaving never joins again, so the new session would wait forever.
+ *
+ * A channel the server closes (`CLOSED` without a leave from here: for example `ClientPresenceRateLimitReached`)
+ * is not rejoined by supabase-js, unlike an error or a timeout. Supabase's guidance is to reconnect on an unexpected
+ * `CLOSED`, so this opens a new channel for the same topic, after RECONNECT_BASE_MS doubling up to RECONNECT_MAX_MS,
+ * until it joins again or the session leaves.
  */
 export type RealtimeClientLike = Pick<SupabaseClient, 'channel' | 'removeChannel' | 'getChannels'>
+
+/** First wait before reopening a channel the server closed; doubles each time, up to the maximum. */
+export const RECONNECT_BASE_MS = 1000
+export const RECONNECT_MAX_MS = 15_000
 
 export function supabaseRealtime(client: RealtimeClientLike): RealtimeTransport {
   /** Topics being left, and when they are gone. */
@@ -213,7 +223,26 @@ export function supabaseRealtime(client: RealtimeClientLike): RealtimeTransport 
     open(topic, presenceKey, events, handlers) {
       let left = false
       let joined = false
-      let channel: RealtimeChannel | null = null
+      let channel: ReturnType<RealtimeClientLike['channel']> | null = null
+      let retryTimer: ReturnType<typeof setTimeout> | null = null
+      let attempts = 0
+
+      /** Removes the closed channel, then opens a new one after the backoff. */
+      const reopen = (closed: ReturnType<RealtimeClientLike['channel']>): void => {
+        if (left || retryTimer) return
+        channel = null
+        joined = false
+        const gone = client.removeChannel(closed).catch(() => undefined).finally(() => {
+          if (leaving.get(topic) === gone) leaving.delete(topic)
+        })
+        leaving.set(topic, gone)
+        const wait = Math.min(RECONNECT_MAX_MS, RECONNECT_BASE_MS * 2 ** attempts)
+        attempts++
+        retryTimer = setTimeout(() => {
+          retryTimer = null
+          void gone.then(start)
+        }, wait)
+      }
 
       const start = (): void => {
         if (left) return
@@ -222,19 +251,20 @@ export function supabaseRealtime(client: RealtimeClientLike): RealtimeTransport 
         })
         channel = ch
         ch.on('presence', { event: 'sync' }, () => {
-          if (left) return
+          if (left || ch !== channel) return
           const state = ch.presenceState() as Record<string, Array<Record<string, unknown>>>
           handlers.onPresence(new Map(Object.entries(state).map(([key, metas]) => [
             key, metas.map(({ presence_ref: _ref, ...meta }) => meta),
           ])))
         })
         for (const event of events) {
-          ch.on('broadcast', { event }, message => { if (!left) handlers.onBroadcast(event, (message as { payload?: unknown }).payload) })
+          ch.on('broadcast', { event }, message => { if (!left && ch === channel) handlers.onBroadcast(event, (message as { payload?: unknown }).payload) })
         }
         ch.subscribe((status, error) => {
-          if (left) return
+          if (left || ch !== channel) return
           joined = status === 'SUBSCRIBED'
           if (joined) {
+            attempts = 0
             handlers.onStatus('joined')
             return
           }
@@ -242,6 +272,7 @@ export function supabaseRealtime(client: RealtimeClientLike): RealtimeTransport 
           // Refused by the channel policy: retrying won't help.
           const fatal = status === 'CHANNEL_ERROR' && /unauthori[sz]ed|permission|not allowed|forbidden/i.test(message)
           handlers.onStatus(status === 'TIMED_OUT' ? 'timed_out' : status === 'CLOSED' ? 'closed' : 'error', { fatal, message })
+          if (status === 'CLOSED') reopen(ch)
         })
       }
 
@@ -259,6 +290,8 @@ export function supabaseRealtime(client: RealtimeClientLike): RealtimeTransport 
         leave() {
           if (left) return
           left = true
+          if (retryTimer) clearTimeout(retryTimer)
+          retryTimer = null
           const ch = channel
           if (!ch) return
           const gone = client.removeChannel(ch).catch(() => undefined).finally(() => {

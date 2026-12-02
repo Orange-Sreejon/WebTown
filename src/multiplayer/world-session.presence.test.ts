@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { MemoryHub, type HubClient } from './memory-hub.test-support'
-import { LEAVE_GRACE_MS, WorldSession, type Member, type SessionEvent } from './world-session'
+import { HELLO_DELAY_MS, LEAVE_GRACE_MS, PRESENCE_LIMIT, PRESENCE_WINDOW_MS, WorldSession, type Member, type SessionEvent } from './world-session'
 import type { LocalState } from '../lib/multiplayer-link'
 
 /**
@@ -43,6 +43,8 @@ beforeEach(() => {
   members = [1, 2, 3].map(n => ({ userId: uid(n), displayName: `Player ${n}`, avatar: `traveller-${n}` }))
 })
 afterEach(() => {
+  // Supabase closes a channel that sends more than 5 presence updates in 30 s; no test may ever get there.
+  expect(hub.presenceLimitClosed).toEqual([])
   for (const s of sessions.splice(0)) s.stop()
   vi.useRealTimers()
 })
@@ -200,22 +202,76 @@ describe('presence', () => {
     expect(a.session.remotes('house:house-b', 0).map(r => [r.x, r.y, r.facing, r.snap])).toEqual([[40, 50, 'up', true]])
   })
 
-  it('re-publishes presence at most once a second while walking, and at once on stopping', async () => {
+  it('publishes presence on joining and on scene changes only: walking and stopping go as moves', async () => {
     join(1)
     const b = join(2)
     await settle()
-    const updates = (): number => hub.presenceUpdates.get(`world:${WORLD}`) ?? 0
-    const before = updates()
-    for (let i = 1; i <= 5; i++) {
+    const tracksOfB = (): number => hub.tracks.filter(t => t.userId === uid(2)).length
+    expect(tracksOfB()).toBe(1)
+    for (let i = 1; i <= 50; i++) {
       b.session.publish({ scene: 'town', x: 200 + i, y: 200, facing: 'right', walking: true }, Date.now())
       await settle(100)
     }
-    expect(updates() - before).toBe(0)
-    await settle(600)
-    expect(updates() - before).toBe(1)
-    b.session.publish({ scene: 'town', x: 210, y: 200, facing: 'right', walking: false }, Date.now())
+    b.session.publish({ scene: 'town', x: 250, y: 200, facing: 'right', walking: false }, Date.now())
+    await settle(1000)
+    expect(tracksOfB()).toBe(1)
+    expect(hub.sent.filter(m => m.from === uid(2) && m.event === 'mv').length).toBeGreaterThan(40)
+    b.session.publish({ scene: 'house:house-b', x: 40, y: 50, facing: 'up', walking: false }, Date.now())
     await settle()
-    expect(updates() - before).toBe(2)
+    expect(tracksOfB()).toBe(2)
+    expect(hub.tracks[hub.tracks.length - 1]!.meta).toMatchObject({ sc: 'house:house-b', x: 40, y: 50 })
+  })
+
+  it('stays under Supabase\'s presence limit however often the scene changes, and publishes the latest scene later', async () => {
+    const a = join(1)
+    const b = join(2)
+    await settle()
+    const start = Date.now()
+    // Twelve scene changes in six seconds: in and out of a house.
+    for (let i = 0; i < 12; i++) {
+      const scene = i % 2 === 0 ? 'house:house-b' : 'town'
+      b.session.publish({ scene, x: 40 + i, y: 50, facing: 'up', walking: false }, Date.now())
+      await settle(500)
+    }
+    const inWindow = hub.tracks.filter(t => t.userId === uid(2) && t.at - start < 30_000)
+    expect(inWindow.length).toBeLessThanOrEqual(PRESENCE_LIMIT)
+    expect(hub.presenceLimitClosed).toEqual([])
+    expect(b.session.status).toBe('joined')
+    // A saw every change at once anyway (the moves carry the scene), and ends up with B in the town.
+    expect(a.session.remotes('town', Date.now()).map(r => r.id)).toEqual([uid(2)])
+    // Once a slot is free, the latest state is published.
+    await settle(PRESENCE_WINDOW_MS)
+    expect(hub.tracks[hub.tracks.length - 1]!.meta).toMatchObject({ sc: 'town', x: 51 })
+    expect(hub.presenceLimitClosed).toEqual([])
+  })
+
+  it('shows a newcomer where a standing player is now, not where they were when they joined', async () => {
+    const a = join(1)
+    await settle()
+    for (let x = 110; x <= 300; x += 10) {
+      a.session.publish({ scene: 'town', x, y: 200, facing: 'right', walking: true }, Date.now())
+      await settle(100)
+    }
+    a.session.publish({ scene: 'town', x: 300, y: 200, facing: 'right', walking: false }, Date.now())
+    await settle(5000)
+    const b = join(2)
+    await settle(HELLO_DELAY_MS + 50)
+    await settle(1000)
+    expect(b.session.remotes('town', Date.now()).map(r => [r.id, r.x])).toEqual([[uid(1), 300]])
+  })
+
+  it('never lets a late presence move a player back to a scene they already left', async () => {
+    const a = join(1)
+    const b = join(2)
+    await settle()
+    b.session.publish({ scene: 'house:house-b', x: 40, y: 50, facing: 'up', walking: false }, Date.now())
+    await settle(100)
+    const sessionId = (hub.tracks.find(t => t.userId === uid(2))!.meta as { s: string }).s
+    // A presence from before the move into the house (q 0), delivered late.
+    hub.fakePresence(`world:${WORLD}`, sessionId, { v: 1, s: sessionId, u: uid(2), j: 0, q: 0, sc: 'town', x: 200, y: 200, f: 'down' })
+    await settle(100)
+    expect(a.session.remotes('town', Date.now())).toEqual([])
+    expect(a.session.remotes('house:house-b', Date.now()).map(r => r.id)).toEqual([uid(2)])
   })
   it('leaves the channel and goes quiet when stopped', async () => {
     const a = join(1)

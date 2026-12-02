@@ -48,6 +48,8 @@ beforeEach(() => {
   loads.clear()
 })
 afterEach(() => {
+  // Supabase closes a channel that sends more than 5 presence updates in 30 s; no test may ever get there.
+  expect(hub.presenceLimitClosed).toEqual([])
   for (const s of sessions.splice(0)) s.stop()
   vi.useRealTimers()
 })

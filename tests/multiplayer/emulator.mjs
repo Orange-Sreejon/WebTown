@@ -8,7 +8,8 @@
 // - Auth (GoTrue): anonymous sign-in, refresh, get user, sign out; HS256 JWTs with a test secret.
 // - Realtime: the Phoenix v2 WebSocket protocol as realtime-js speaks it (text frames, binary user broadcasts),
 //   private channels authorised by running the real `realtime.messages` policies as the user (a probe row must be
-//   visible for receive, insertable for send), presence (state, diffs, removal on disconnect), broadcast to the
+//   visible for receive, insertable for send), presence (state, diffs, removal on disconnect, and Supabase's limit
+//   of 5 presence updates per client in 30 s: over it, the channel is shut), broadcast to the
 //   other subscribers of the topic, and broadcasts the database itself sends (realtime.send rows) to every
 //   subscriber of their topic, as Realtime delivers them.
 // - Test controls (`/__test/*`): drop a user's sockets (a network cut), refuse their reconnects for a while,
@@ -162,7 +163,7 @@ function session(id) {
 const topics = new Map()
 const sockets = new Set()
 const blockedUntil = new Map() // user id -> ms
-const stats = { broadcasts: [], joins: [], refusals: [] }
+const stats = { broadcasts: [], joins: [], refusals: [], presenceLimit: [] }
 
 const send = (ws, msg) => { if (ws.readyState === 1) ws.send(JSON.stringify(msg)) }
 const presenceOf = sub => ({ [sub.key]: { metas: [{ phx_ref: sub.ref, ...sub.meta }] } })
@@ -235,11 +236,33 @@ async function onJoin(ws, [joinRef, ref, wireTopic, , payload]) {
   send(ws, [joinRef, null, wireTopic, 'presence_state', state])
 }
 
+/**
+ * Supabase Realtime's presence limit (https://supabase.com/docs/guides/realtime/limits): a client sending more than
+ * PRESENCE_MAX presence updates (track or untrack) in any PRESENCE_WINDOW_MS has its channel shut down. The stand-in
+ * does the same, so the two-player tests catch a client that would be disconnected by the real service.
+ */
+const PRESENCE_MAX = 5
+const PRESENCE_WINDOW_MS = 30_000
+
 function onPresence(ws, [joinRef, ref, wireTopic, , payload]) {
   const topic = wireTopic.replace(/^realtime:/, '')
   const sub = [...(topics.get(topic) ?? [])].find(s => s.socket === ws)
   const reply = status => send(ws, [joinRef, ref, wireTopic, 'phx_reply', { status, response: {} }])
   if (!sub || !sub.canPresence) return reply('error')
+  const now = Date.now()
+  ws.presenceAt = (ws.presenceAt ?? []).filter(t => now - t < PRESENCE_WINDOW_MS)
+  ws.presenceAt.push(now)
+  if (ws.presenceAt.length > PRESENCE_MAX) {
+    stats.presenceLimit.push({ at: now, topic, user: sub.user })
+    reply('error')
+    send(ws, [joinRef, null, wireTopic, 'system', {
+      status: 'error', extension: 'system', channel: topic,
+      message: 'ClientPresenceRateLimitReached: Too many presence messages per second',
+    }])
+    send(ws, [joinRef, joinRef, wireTopic, 'phx_close', {}])
+    leave(sub)
+    return
+  }
   const old = sub.meta ? presenceOf(sub) : {}
   if (payload?.event === 'track') {
     sub.meta = payload.payload ?? {}
@@ -308,7 +331,7 @@ const server = createServer(async (req, res) => {
   try {
     if (url.pathname === '/__test/health') return json(res, 200, { ok: true })
     if (url.pathname === '/__test/stats') return json(res, 200, stats)
-    if (url.pathname === '/__test/reset-stats') { stats.broadcasts = []; stats.joins = []; stats.refusals = []; return json(res, 200, {}) }
+    if (url.pathname === '/__test/reset-stats') { stats.broadcasts = []; stats.joins = []; stats.refusals = []; stats.presenceLimit = []; return json(res, 200, {}) }
     if (url.pathname === '/__test/subscribers') {
       const topic = url.searchParams.get('topic')
       return json(res, 200, [...(topics.get(topic) ?? [])].map(s => ({ user: s.user, key: s.key, meta: s.meta })))

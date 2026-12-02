@@ -73,8 +73,12 @@ React (`MultiplayerHud`) subscribes to **status and roster changes only** (join/
 | `mv` | `{v:1, s, q, x, y, f, w, sc}` | s: sender session id, q: sequence, x/y: feet (px, 1 decimal), f: `u/d/l/r`, w: walking 0/1, sc: `town` or `house:<slot>` |
 | `em` | `{v:1, s, q, e, to?}` | e: `wave/heart/laugh/surprise`; `to`: target session (wave) |
 
-Presence meta (key = session id): `{v:1, s, u, x, y, f, sc}`; `u` is the user id. Presence is re-tracked on
-stop, scene change, and at most once a second.
+Presence meta (key = session id): `{v:1, s, u, x, y, f, sc}`; `u` is the user id. Presence is tracked on joining and
+on a scene change only, at most `PRESENCE_LIMIT` (4) times in any `PRESENCE_WINDOW_MS` (30 s); Supabase closes the
+channel of a client sending more than 5 presence updates in 30 s. Positions are moves: one on a scene change, one
+when someone new appears (`HELLO_DELAY_MS`), and one for a standing player moved by the game (sent once receivers
+will take it as a jump). A presence older than the last accepted move (`q` smaller) never changes the scene.
+(Changed after the live run of December 2026, which found players disconnected by the old once-a-second rate.)
 
 ### Receiving
 1. Shape check (types, ranges, lengths); unknown events ignored.
