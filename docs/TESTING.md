@@ -537,7 +537,7 @@ resident):
 Automated in Chromium, Firefox and WebKit (`npm run test:e2e`): `community-hall.spec.mjs`, the Hall stays closed
 without an account and houses still open.
 
-Not automated: anything against a real Supabase project (see "Not verified yet" in `docs/COMMUNITY-HALL.md`).
+Automated against a real Supabase test project (`npm run test:live`): `tests/live/hall.spec.mjs`, two players in the Hall; the other player receives the database's canvas and lock announcements (H5).
 
 Manual, with `npm run dev:local` and two browsers (or a normal and a private window), 1280x720 and 390x844:
 
