@@ -312,7 +312,7 @@ test.describe('live 2: two players in two browsers (Chromium owner, Firefox resi
     expect((await drawn(b.page))[0].texture).toBe(await expectedTexture(b.page, 'villager', ia.userId))
   })
 
-  test('2.2 walking in four directions: smooth, never backwards, stops without drift, at most 10 updates a second', async () => {
+  test('2.2 walking in four directions: smooth, never backwards, stops without drift, at most 5 updates a second', async () => {
     await placeInTown(b.page, 560, 520)
     await placeInTown(a.page, 640, 520)
     await drawnStillAt(a.page, ib.userId, await feet(b.page))
@@ -330,7 +330,7 @@ test.describe('live 2: two players in two browsers (Chromium owner, Firefox resi
     const sent = (await arrivals(a.page)).slice(before).filter(m => m.event === 'mv' && m.s === bSession).length
     console.log(`[live] B sent ${sent} moves in ${heldMs} ms of walking`)
     expect(sent).toBeGreaterThanOrEqual(2)
-    expect(sent).toBeLessThanOrEqual(Math.ceil(heldMs / 100) + 3)
+    expect(sent).toBeLessThanOrEqual(Math.ceil(heldMs / 200) + 3)
 
     // Left, traced too.
     await startTrace(a.page, ib.userId)

@@ -4,7 +4,7 @@
 // local-only reference files. This plugin turns that copy off, copies the allowlisted files itself, then
 // checks the finished output and FAILS the build if anything is missing, unexpected or prohibited.
 // Nothing is deleted from dist/ silently, and nothing in public/ is touched.
-import { copyFileSync, existsSync, mkdirSync, readdirSync } from 'node:fs'
+import { copyFileSync, existsSync, mkdirSync, readdirSync, writeFileSync } from 'node:fs'
 import { dirname, join, relative, resolve } from 'node:path'
 import {
   checkOutput,
@@ -12,6 +12,7 @@ import {
   isAcceptable,
   productionAllowlist,
 } from '../src/build/production-assets.ts'
+import { buildHeadersFile } from '../src/build/security-headers.ts'
 
 /** Every file under `dir`, relative to it, with `/` separators. */
 function listFiles(dir) {
@@ -31,6 +32,7 @@ function listFiles(dir) {
 export function productionAssets() {
   let outDir = ''
   let publicDir = ''
+  let supabaseUrl = ''
   return {
     name: 'webtown-production-assets',
     apply: 'build',
@@ -39,6 +41,8 @@ export function productionAssets() {
     configResolved(config) {
       outDir = resolve(config.root, config.build.outDir)
       publicDir = config.publicDir
+      // The project this build talks to (from the environment or .env files); its CSP allows that project only.
+      supabaseUrl = config.env.VITE_SUPABASE_URL ?? ''
     },
     writeBundle(_options, bundle) {
       const allowlist = productionAllowlist()
@@ -49,6 +53,9 @@ export function productionAssets() {
         mkdirSync(dirname(to), { recursive: true })
         copyFileSync(from, to)
       }
+
+      // Cloudflare Pages reads this file and sends its headers; it is not served itself.
+      writeFileSync(join(outDir, '_headers'), buildHeadersFile({ supabaseUrl }))
 
       const left = listFiles(publicDir).filter((file) => !allowlist.includes(file))
       if (left.length) {

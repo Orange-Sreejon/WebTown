@@ -75,6 +75,7 @@ public/assets/interior/*
 # Live account tests output (npm run test:live)
 /tests/live/test-results/
 /tests/multiplayer/test-results/
+/tests/prod/test-results/
 # Supabase CLI local state
 /supabase/.temp/
 /supabase/.branches/

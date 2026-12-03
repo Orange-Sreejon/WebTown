@@ -18,18 +18,7 @@
   <body>
     <div id="crash-overlay"></div>
     <div id="root"></div>
-    <script>
-      // Catch any error before React loads and show it on screen
-      const overlay = document.getElementById('crash-overlay')
-      window.addEventListener('error', (e) => {
-        overlay.style.display = 'block'
-        overlay.textContent += '[ERROR] ' + e.message + '\n  at ' + e.filename + ':' + e.lineno + '\n'
-      })
-      window.addEventListener('unhandledrejection', (e) => {
-        overlay.style.display = 'block'
-        overlay.textContent += '[PROMISE] ' + String(e.reason) + '\n'
-      })
-    </script>
+    <script src="/crash-overlay.js"></script>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

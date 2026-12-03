@@ -215,7 +215,8 @@ describe('presence', () => {
     b.session.publish({ scene: 'town', x: 250, y: 200, facing: 'right', walking: false }, Date.now())
     await settle(1000)
     expect(tracksOfB()).toBe(1)
-    expect(hub.sent.filter(m => m.from === uid(2) && m.event === 'mv').length).toBeGreaterThan(40)
+    // Five seconds of walking at 5 moves a second.
+    expect(hub.sent.filter(m => m.from === uid(2) && m.event === 'mv').length).toBeGreaterThan(20)
     b.session.publish({ scene: 'house:house-b', x: 40, y: 50, facing: 'up', walking: false }, Date.now())
     await settle()
     expect(tracksOfB()).toBe(2)

@@ -34,7 +34,10 @@ export const PROHIBITED_EXTENSIONS: readonly string[] = [
 ]
 
 /** Pages WebTown serves from `public/` itself (the resident-website sandbox, see security.md). */
-export const APP_PUBLIC_FILES: readonly string[] = ['site-host.html', 'site-nav.html']
+export const APP_PUBLIC_FILES: readonly string[] = ['crash-overlay.js', 'site-host.html', 'site-nav.html']
+
+/** Files the build writes itself (not from `public/`): the security headers for Cloudflare Pages. */
+export const GENERATED_FILES: readonly string[] = ['_headers']
 
 /**
  * Licence and readme texts of the asset packs the game uses. They ship with the art they describe.
@@ -92,7 +95,7 @@ export function extensionOf(path: string): string {
 /** Compares a build output with the allowlist. */
 export function checkOutput(listing: OutputListing): OutputCheck {
   const allowlist = new Set(listing.allowlist ?? productionAllowlist())
-  const bundle = new Set(listing.bundleFiles)
+  const bundle = new Set([...listing.bundleFiles, ...GENERATED_FILES])
   const output = new Set(listing.outputFiles)
   const prohibited = listing.outputFiles.filter((file) =>
     PROHIBITED_EXTENSIONS.includes(extensionOf(file)),

@@ -1,7 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { MemoryHub, type HubClient } from './memory-hub.test-support'
-import { RENDER_DELAY_MS, STALE_WALK_MS } from './interpolation'
-import { RESYNC_MS, SENDER_BURST, WorldSession, type Member } from './world-session'
+import { STALE_WALK_MS, renderDelay } from './interpolation'
+import { MOVE_INTERVAL_MS, RESYNC_MS, SENDER_BURST, WorldSession, type Member } from './world-session'
+
+/** How far in the past another player is drawn at the normal send rate (they reach where they stopped after it). */
+const DRAW_DELAY_MS = renderDelay(MOVE_INTERVAL_MS)
 import type { LocalState } from '../lib/multiplayer-link'
 
 /**
@@ -62,13 +65,13 @@ afterEach(() => {
 })
 
 describe('sending', () => {
-  it('sends at most 10 moves a second while walking, one when stopping, none while standing', async () => {
+  it('sends at most 5 moves a second while walking, one when stopping, none while standing', async () => {
     join(1)
     const { s: b } = join(2)
     await settle()
     const x = await walkRight(b, 100, 1000)
-    expect(moves().length).toBeGreaterThanOrEqual(9)
-    expect(moves().length).toBeLessThanOrEqual(11)
+    expect(moves().length).toBeGreaterThanOrEqual(4)
+    expect(moves().length).toBeLessThanOrEqual(6)
     const walking = moves().length
     stand(b, x)
     expect(moves()).toHaveLength(walking + 1)
@@ -118,7 +121,7 @@ describe('receiving', () => {
     await settle()
     const x = await walkRight(b, 100, 600)
     stand(b, x)
-    await settle(RENDER_DELAY_MS + 50)
+    await settle(DRAW_DELAY_MS + 50)
     const [r] = a.remotes('town', Date.now())
     expect(r!.x).toBeCloseTo(Math.round(x * 10) / 10, 1)
     expect(r!.walking).toBe(false)
@@ -130,7 +133,7 @@ describe('receiving', () => {
     await settle()
     await walkRight(b, 100, 500)
     client.goOffline()
-    await settle(STALE_WALK_MS + RENDER_DELAY_MS + 50)
+    await settle(STALE_WALK_MS + DRAW_DELAY_MS + 50)
     const [r] = a.remotes('town', Date.now())
     expect(r?.walking ?? false).toBe(false)
   })
@@ -144,7 +147,7 @@ describe('receiving', () => {
     client.hold = false
     client.release()
     stand(b, x)
-    await settle(RENDER_DELAY_MS + 50)
+    await settle(DRAW_DELAY_MS + 50)
     expect(a.remotes('town', Date.now())[0]!.x).toBeCloseTo(Math.round(x * 10) / 10, 1)
     expect(a.dropped).toBe(0)
   })
@@ -222,7 +225,7 @@ describe('receiving', () => {
     await settle()
     const x = await walkRight(b, 100, 400)
     stand(b, x)
-    await settle(RENDER_DELAY_MS + 50)
+    await settle(DRAW_DELAY_MS + 50)
     const drawn = a.remotes('town', Date.now())
     expect(drawn).toHaveLength(1)
     expect(drawn[0]!.x).toBeCloseTo(Math.round(x * 10) / 10, 1)

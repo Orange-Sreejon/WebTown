@@ -2,7 +2,7 @@ import type { Facing } from './protocol'
 
 /**
  * Smooth remote movement (design D8): positions are drawn a little in the past (a little more than the time
- * between the sender's updates), between the two received samples around that moment, so 10 updates a second
+ * between the sender's updates), between the two received samples around that moment, so 5 updates a second
  * look like continuous walking and the drawn player never steps back. A big jump is not tweened. Pure.
  */
 
@@ -27,8 +27,8 @@ export const RENDER_DELAY_MS = 120
 export const MAX_RENDER_DELAY_MS = 700
 /** A gap longer than this between samples, or a jump this far, is drawn as a jump, not a walk. */
 export const SNAP_DISTANCE_PX = 96
-/** After this long without news a walking player is shown standing. */
-export const STALE_WALK_MS = 400
+/** After this long without news a walking player is shown standing (2.5 send intervals: one late message is not a stop). */
+export const STALE_WALK_MS = 500
 const MAX_SAMPLES = 24
 
 /** Adds a sample. Returns true when it is a jump (the buffer then starts over from it). */
