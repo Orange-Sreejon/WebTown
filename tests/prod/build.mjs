@@ -12,6 +12,8 @@ import '../live/live-env.mjs'
 const root = join(dirname(fileURLToPath(import.meta.url)), '..', '..')
 export const PROD_OUT = join(root, 'tests', 'prod', 'dist')
 export const PROD_EMULATOR = 'http://127.0.0.1:54399'
+/** https://developers.cloudflare.com/turnstile/troubleshooting/testing/ : always passes, token XXXX.DUMMY.TOKEN.XXXX. */
+export const TURNSTILE_TEST_SITE_KEY = '1x00000000000000000000AA'
 
 const live = process.env.WEBTOWN_PROD_LIVE === '1'
 const url = live ? process.env.WEBTOWN_LIVE_SUPABASE_URL : PROD_EMULATOR
@@ -25,6 +27,13 @@ console.log(`[prod build] Supabase: ${new URL(url).host}`)
 const result = spawnSync(process.execPath, ['node_modules/vite/bin/vite.js', 'build', '--outDir', PROD_OUT, '--emptyOutDir'], {
   cwd: root,
   stdio: 'inherit',
-  env: { ...process.env, VITE_SUPABASE_URL: url, VITE_SUPABASE_PUBLISHABLE_KEY: key },
+  // As the launch build: guest-only, and Turnstile on sign-ins (Cloudflare's test site key, which always passes).
+  env: {
+    ...process.env,
+    VITE_SUPABASE_URL: url,
+    VITE_SUPABASE_PUBLISHABLE_KEY: key,
+    VITE_EMAIL_ACCOUNTS: 'off',
+    VITE_TURNSTILE_SITE_KEY: TURNSTILE_TEST_SITE_KEY,
+  },
 })
 if (result.status !== 0) process.exit(result.status ?? 1)

@@ -432,12 +432,12 @@ Automated in Vitest:
   - leaving and removing (the house is emptied), and strangers refused everything;
   - the `realtime.messages` policies, for members only, by topic, closed after leaving.
 - The protocol: malformed, oversized, out-of-bounds and wrongly typed messages are dropped.
-- Interpolation: smooth at 10 Hz with jittery arrival, a slow uneven sender drawn without stepping back, the
+- Interpolation: smooth at 5 Hz with jittery arrival, a slow uneven sender drawn without stepping back, the
   render delay changed without turning the clock back, jumps not tweened.
 - World sessions over an in-memory realtime hub. It covers:
   - presence: names from the member list only, one character per player (newest tab), leaves after a grace,
     flicker-free reconnects, refusal, "connection lost" and Retry, worlds kept apart;
-  - movement: at most 10 a second, none while standing, smooth, stops where they stopped; stale, reordered,
+  - movement: at most 5 a second, none while standing, smooth, stops where they stopped; stale, reordered,
     too fast and spammed moves dropped; delayed bunches, scene changes, reconnects, no leaks between worlds;
   - waving and emotes: range checked by sender and receiver, cooldowns, spam.
 - The town window and the invitation screen through the real session gate on the real database: invite, join from
@@ -575,3 +575,30 @@ Manual (1280x720 and a phone):
       a revoked code says "This invitation doesn't work" and keeps what you typed; Back returns.
 - [ ] Cancel leaves the desktop with the WebTown icon; double-click (or Enter) opens the dialog again.
 - [ ] An invitation link still goes straight to "Join <town>?".
+
+# Production build and CSP (src/build/security-headers.ts, 	ests/prod/)
+
+The production build writes dist/_headers for Cloudflare Pages: the Content-Security-Policy (its connect-src
+names the one Supabase project from VITE_SUPABASE_URL, https:// and wss://), HSTS, 
+osniff,
+Referrer-Policy, X-Frame-Options, COOP and a Permissions-Policy. The two sandbox pages (site-host.html,
+site-nav.html) get their own rules.
+
+Automated:
+- src/build/security-headers.test.ts: the policy, the origins it accepts and refuses, the file format and its
+  line limit.
+- 
+pm run test:prod: builds 	ests/prod/dist against the local stand-in and serves it with
+  scripts/serve-dist.mjs, which applies _headers the way Cloudflare does. In Chromium, Firefox and WebKit it
+  fails on any CSP violation while a guest signs in, walks, enters a house, opens the Site Studio and a resident
+  page in the sandbox, and draws in the Sketchbook; it also checks that blocked code (eval, inline script, other
+  origins) really is blocked.
+- WEBTOWN_PROD_LIVE=1 npm run test:prod: the same build against the Supabase test project in .env.live.local
+  (	ests/prod/live-csp.spec.mjs), including Storage saves and the Realtime WebSocket.
+
+The local server copies Cloudflare's rules; it is not Cloudflare. After each production deploy, check by hand:
+- [ ] curl -I https://<project>.pages.dev/ shows the CSP and the other headers above.
+- [ ] The browser console shows no CSP violation while you play as a guest, enter a house, open the computer and the
+      Sketchbook, and walk with a second player.
+- [ ] /site-host.html has no X-Frame-Options and its CSP is rame-ancestors 'self'; resident pages show.
+- [ ] The Turnstile check on sign-in loads (no challenges.cloudflare.com violation).

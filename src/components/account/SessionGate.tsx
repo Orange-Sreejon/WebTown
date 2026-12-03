@@ -47,6 +47,8 @@ export interface SessionGateProps {
    * menu before the game is mounted. Off by default; the app turns it on.
    */
   askToStart?: boolean
+  /** False in a guest-only build (no email delivery configured): no email sign-up, log-in or upgrade is offered. */
+  emailAccounts?: boolean
 }
 
 type Phase =
@@ -78,7 +80,7 @@ async function clearAccount(): Promise<void> {
  * the game with the player's house and account-backed storage. The game is mounted afresh for every identity,
  * so nothing of one account can leak into the next. Without a backend: the game as in Phase 3a.
  */
-export function SessionGate({ children, connect, deviceSources, redirectTo, askToStart = false }: SessionGateProps): React.ReactElement {
+export function SessionGate({ children, connect, deviceSources, redirectTo, askToStart = false, emailAccounts = true }: SessionGateProps): React.ReactElement {
   const [phase, setPhase] = useState<Phase>({ kind: 'connecting', step: 'Connecting to WebTown...' })
   const [panel, setPanel] = useState(false)
   const [worldPanel, setWorldPanel] = useState(false)
@@ -319,6 +321,7 @@ export function SessionGate({ children, connect, deviceSources, redirectTo, askT
         onGuest={() => c.playAsGuest()}
         onLogin={async (email, password) => { await c.signIn(email, password) }}
         onSignUp={async (email, password) => (await c.signUp(email, password))}
+        emailAccounts={emailAccounts}
       />
     )
   }
@@ -355,7 +358,7 @@ export function SessionGate({ children, connect, deviceSources, redirectTo, askT
       return profile
     },
   }
-  const reminder = user.isAnonymous && player.profile.settings['upgradeHintDismissed'] !== true
+  const reminder = emailAccounts && user.isAnonymous && player.profile.settings['upgradeHintDismissed'] !== true
   return (
     <div key={`${user.id}:${player.world.id}`} style={{ position: 'fixed', inset: 0 }}>
       {children}
@@ -376,7 +379,7 @@ export function SessionGate({ children, connect, deviceSources, redirectTo, askT
           </button>
         </div>
       )}
-      {panel && <AccountPanel user={user} profile={player.profile} actions={actions} onClose={() => setPanel(false)} />}
+      {panel && <AccountPanel user={user} profile={player.profile} actions={actions} onClose={() => setPanel(false)} emailAccounts={emailAccounts} />}
       {worldPanel && (
         <WorldPanel
           backend={conn.backend}

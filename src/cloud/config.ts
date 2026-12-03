@@ -32,6 +32,24 @@ export function readCloudConfig(env: Record<string, unknown>): ConfigResult {
   return { ok: true, config: { url: parsed.origin, publishableKey: key } }
 }
 
+/** Launch switches read from the build's environment. Both are public values. */
+export interface LaunchOptions {
+  /** `VITE_EMAIL_ACCOUNTS=off` makes a guest-only build: no email sign-up, log-in or upgrade is offered. */
+  emailAccounts: boolean
+  /** `VITE_TURNSTILE_SITE_KEY`: when set, sign-ins carry a Cloudflare Turnstile token (Supabase CAPTCHA). */
+  turnstileSiteKey: string | null
+}
+
+export function readLaunchOptions(env: Record<string, unknown>): LaunchOptions {
+  const email = typeof env['VITE_EMAIL_ACCOUNTS'] === 'string' ? env['VITE_EMAIL_ACCOUNTS'].trim().toLowerCase() : ''
+  const site = typeof env['VITE_TURNSTILE_SITE_KEY'] === 'string' ? env['VITE_TURNSTILE_SITE_KEY'].trim() : ''
+  return {
+    emailAccounts: email !== 'off',
+    // Site keys are short and URL-safe; anything else is a configuration mistake, not something to send.
+    turnstileSiteKey: /^[0-9A-Za-z_-]{1,100}$/.test(site) ? site : null,
+  }
+}
+
 /** Secret keys: `sb_secret_...`, or a legacy JWT whose role is `service_role`. */
 function looksLikeServiceKey(key: string): boolean {
   if (key.startsWith('sb_secret_')) return true

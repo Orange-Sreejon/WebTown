@@ -25,13 +25,13 @@ everyone else walk around, in the town and inside the same house, and can wave. 
     scene, never while walking: Supabase closes the channel of a client sending more than 5 presence updates in 30
     seconds ([limits](https://supabase.com/docs/guides/realtime/limits)), so WebTown sends at most 4 in any 30
     seconds and holds extra ones until a slot is free.
-  - Movement is broadcast at most 10 times a second while walking, once when stopping, once on a scene change, and
+  - Movement is broadcast at most 5 times a second while walking, once when stopping, once on a scene change, and
     not at all when standing. When someone new arrives, everyone already there sends their position once, and a
     standing player moved by the game (not by walking) sends theirs once too.
   - If Supabase closes the channel, the game opens it again by itself (after 1 s, then 2, 4... up to 15 s) and shows
     "Reconnecting..." meanwhile.
   - Waves and emotes are broadcast too.
-- **Drawing other players**: positions are drawn a little in the past (about 170 ms, more for a slow sender), between
+- **Drawing other players**: positions are drawn a little in the past (about 320 ms, more for a slow sender), between
   received positions, so they walk smoothly and never step back. Names and looks come from the member list in the
   database, not from what a client sends.
 - **Waving**: stand next to someone (within 48 px) and press **Q**, or use the Wave button (bottom right). The heart,
@@ -64,6 +64,14 @@ Everything in `docs/ACCOUNTS.md`, then:
 
 ## Limits (MVP)
 
+- **Message volume on the Supabase Free plan.** The Free plan allows 100 Realtime messages a second per project.
+  Each walking player sends 5 a second; Supabase counts the message sent and each copy delivered, so a town uses
+  about 5 x walkers x players messages a second, and standing players send nothing. Measured on the test project
+  with two players: both standing 0.2 a second, one walking 10.2, both walking 20.4 (at the earlier 10 a second:
+  20.1 and 39.2). Four players all walking in one town would use about 80 a second, so two busy towns at once
+  reach the limit. Over the limit, Supabase disconnects the project's clients (`tenant_events`) until the rate
+  drops, and the game reconnects by itself. The Free plan also includes 2 million messages a month; one player
+  walking for an hour with one other player in town uses about 36,000. Watch Realtime usage in the dashboard.
 - **Clients are trusted for their own position.** A member of a world can send any position or emote for
   themselves, or impersonate another session in that world. They can't do this in other worlds, can't change names
   or looks, and can't touch saved data. The `RealtimeTransport` interface lets a server-checked relay replace this

@@ -32,10 +32,17 @@ test('sends the generated headers, and the sandbox pages keep their own policy',
   expect((await request.get('/_headers')).status()).toBe(404)
 })
 
-test('a guest plays: sign-in, the database and realtime all work, with no violation', async ({ page }) => {
+test('a guest plays: Turnstile, sign-in, the database and realtime all work, with no violation', async ({ page }) => {
   const violations = await recordViolations(page)
+  // The guest sign-in carries the Turnstile token (Cloudflare's test key always answers with this dummy token).
+  const signUp = page.waitForRequest(r => r.url().includes('/auth/v1/signup') && r.method() === 'POST')
   await startGame(page)
+  expect((await signUp).postDataJSON()?.gotrue_meta_security?.captcha_token).toBe('XXXX.DUMMY.TOKEN.XXXX')
   await expect(status(page)).toHaveText('Online · only you here')
+  // A guest-only build: the account window offers no email.
+  await page.getByRole('button', { name: 'Guest', exact: true }).click()
+  await expect(page.getByText(/Accounts with an email aren't available/)).toBeVisible()
+  await expect(page.locator('input[type="email"]')).toHaveCount(0)
   await page.waitForTimeout(2000)
   expect(violations).toEqual([])
 })

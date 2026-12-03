@@ -46,6 +46,13 @@ VITE_SUPABASE_PUBLISHABLE_KEY=sb_publishable_...
 Only the **publishable** key. The secret (service role) key must never be in a `VITE_` variable, in the
 repository or in the bundle; WebTown refuses to start with one.
 
+Two launch switches, both public values:
+
+| Variable | Effect |
+|---|---|
+| `VITE_EMAIL_ACCOUNTS=off` | A guest-only build: no sign-up, log-in or "add an email" is offered, and the account window says email accounts aren't available. Use it while the project has no custom SMTP (Supabase's own mailer only reaches the project's team). Also turn the Email provider off in the project, so the server refuses email sign-ups too. |
+| `VITE_TURNSTILE_SITE_KEY=<site key>` | Every guest sign-in, log-in and sign-up gets a Cloudflare Turnstile token, for Authentication > Attack Protection > CAPTCHA (provider Turnstile, with the matching **secret** key entered in the Supabase dashboard only). Without CAPTCHA turned on in the project the token is ignored; with CAPTCHA on and no site key, sign-ins are refused. |
+
 ## 4. Checking it
 
 - `npm test`: schema, RLS (several users, guests and permanent), functions, cloud repositories, local import,

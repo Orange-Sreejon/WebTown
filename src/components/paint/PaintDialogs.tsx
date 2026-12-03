@@ -251,7 +251,7 @@ export function AboutDialog({ onClose, persistent }: { onClose: () => void; pers
           ? storageWhere() === 'device'
             ? 'Drawings are saved automatically, in this browser on this device only. Visitors on other devices cannot see them.'
             : storageWhere() === 'guest'
-              ? 'Drawings are saved automatically to your guest account. Add an email (Account, top right) so you can keep them if this browser forgets you.'
+              ? 'Drawings are saved automatically to your guest account, which only this browser can open.'
               : 'Drawings are saved automatically to your WebTown account.'
           : 'Browser storage is unavailable: drawings are kept only until you close this tab.'}</p>
       </div>

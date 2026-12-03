@@ -33,17 +33,24 @@ export interface AccountPanelProps {
   profile: Profile
   actions: AccountActions
   onClose: () => void
+  /** False in a guest-only build (no email delivery configured): adding an email and logging in are not offered. */
+  emailAccounts?: boolean
 }
 
 export const GUEST_RISK =
   "You're playing as a guest. Your town is saved to a guest account that only this browser can open: if you clear " +
   "your browser data, use another device or log out, it can't be recovered."
 
+/** The guest's account window in a guest-only build. Says plainly that email accounts are not offered. */
+export const GUEST_ONLY =
+  "Your town is saved to a guest account that only this browser can open. Accounts with an email aren't " +
+  'available in this version of WebTown, so a guest can\'t be moved to another browser or device yet.'
+
 /**
  * The account window: name, and either making a guest permanent (email, confirm, password) or, for an account,
  * its email, password and logging out. Key presses stay in the window (`KeyboardShield`).
  */
-export function AccountPanel({ user, profile, actions, onClose }: AccountPanelProps): React.ReactElement {
+export function AccountPanel({ user, profile, actions, onClose, emailAccounts = true }: AccountPanelProps): React.ReactElement {
   const [view, setView] = useState<'main' | 'login'>('main')
   const [prefill, setPrefill] = useState('')
   // Only a guest who linked an email has no password yet; accounts made with Sign up always have one.
@@ -71,13 +78,19 @@ export function AccountPanel({ user, profile, actions, onClose }: AccountPanelPr
               {user.pendingEmail !== null ? (
                 <PendingEmail email={user.pendingEmail} actions={actions} />
               ) : user.isAnonymous ? (
-                <Upgrade actions={actions} profile={profile} onExisting={email => { setPrefill(email); setView('login') }} />
+                emailAccounts ? (
+                  <Upgrade actions={actions} profile={profile} onExisting={email => { setPrefill(email); setView('login') }} />
+                ) : (
+                  <section className="ac-section">
+                    <p className="ac-text">{GUEST_ONLY}</p>
+                  </section>
+                )
               ) : needsPassword ? (
                 <ChoosePassword actions={actions} profile={profile} />
               ) : (
                 <Permanent user={user} actions={actions} />
               )}
-              {user.isAnonymous && user.pendingEmail === null && (
+              {emailAccounts && user.isAnonymous && user.pendingEmail === null && (
                 <section className="ac-section">
                   <button type="button" className="ac-link" onClick={() => { setPrefill(''); setView('login') }}>
                     I already have an account
