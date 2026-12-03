@@ -14,6 +14,7 @@
     "test:e2e": "playwright test -c tests/e2e/playwright.config.mjs",
     "test:live": "playwright test -c tests/live/playwright.config.mjs",
     "test:multiplayer": "playwright test -c tests/multiplayer/playwright.config.mjs",
+    "test:prod": "playwright test -c tests/prod/playwright.config.mjs",
     "spike:sandbox": "playwright test -c spikes/site-sandbox/playwright.config.mjs"
   },
   "dependencies": {

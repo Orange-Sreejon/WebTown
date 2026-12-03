@@ -72,8 +72,12 @@ export const MEMBER_REFRESH_MS = 5000
  * themselves), and new names and looks show, without waiting for a reconnect.
  */
 export const MEMBER_POLL_MS = 30_000
-/** Movement is sent at most this often while walking (10 a second). */
-export const MOVE_INTERVAL_MS = 100
+/**
+ * Movement is sent at most this often while walking (5 a second). Supabase's free plan allows 100 messages a second for
+ * the whole project, counting each delivery, so a town's traffic is about 5 x walkers x players; others are drawn
+ * further in the past to stay smooth (renderDelay).
+ */
+export const MOVE_INTERVAL_MS = 200
 /** The local walk speed (`PLAYER_SPEED`, px/s); a move implying more than 3 times this is refused. */
 export const WALK_SPEED_PX_S = 80
 const MAX_SPEED_PX_MS = (3 * WALK_SPEED_PX_S) / 1000
@@ -244,7 +248,7 @@ export class WorldSession implements MultiplayerLink {
     // Presence only when it changes: the first time, and on a scene change. Walking and stopping are moves.
     if (this.tracked === null || sceneChanged) this.requestTrack(now)
 
-    // Movement: 10 a second at most while walking, one when stopping, one on every scene change (presence may wait
+    // Movement: 5 a second at most while walking, one when stopping, one on every scene change (presence may wait
     // for its budget, so the move is what tells the others at once), nothing standing.
     const sent = this.lastSent
     const sceneMove = sceneChanged || (sent !== null && sent.scene !== state.scene)

@@ -148,7 +148,10 @@ export function supabaseAuth(client: AuthClientLike): AuthPort {
       return data.user ? toAuthUser(data.user) : null
     },
     onChange(listener) {
-      const { data } = client.auth.onAuthStateChange((_event, session) => {
+      const { data } = client.auth.onAuthStateChange((event, session) => {
+        // INITIAL_SESSION only says what restore() reads itself. Handed over a tick later (below), it could arrive
+        // after a first visit's guest sign-in and read as a sign-out (seen in WebKit), so it is not passed on.
+        if (event === 'INITIAL_SESSION') return
         // Supabase calls back inside its own lock; hand over outside it.
         setTimeout(() => listener(session?.user ? toAuthUser(session.user) : null), 0)
       })

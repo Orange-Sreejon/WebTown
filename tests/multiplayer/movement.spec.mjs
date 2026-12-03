@@ -44,12 +44,12 @@ test('walking together: smooth, throttled, reconnect-safe, house-aware and priva
     // Where B stopped, standing.
     await expect.poll(async () => (await drawn(a.page))[0]).toMatchObject({ x: bAt.x, y: bAt.y, anim: expect.stringMatching(/^idle-right/) })
 
-    // Throttled at the source: at most 10 a second while walking (plus the stop).
+    // Throttled at the source: at most 5 a second while walking (plus the stop and the hello to a newcomer).
     const stats = await emulator('/__test/stats')
     const sent = stats.broadcasts.filter(m => m.user === ib.userId && m.event === 'mv')
     // ...and at least a few: B sent while walking, not only once.
-    expect(sent.length).toBeGreaterThanOrEqual(Math.min(8, Math.floor(heldMs / 200)))
-    expect(sent.length, `sent ${sent.length} in ${heldMs} ms`).toBeLessThanOrEqual(Math.ceil((heldMs / 1000) * 10) + 3)
+    expect(sent.length).toBeGreaterThanOrEqual(Math.min(4, Math.floor(heldMs / 400)))
+    expect(sent.length, `sent ${sent.length} in ${heldMs} ms`).toBeLessThanOrEqual(Math.ceil((heldMs / 1000) * 5) + 3)
 
     // A walks down; B sees it.
     const aStart = await feet(a.page)
