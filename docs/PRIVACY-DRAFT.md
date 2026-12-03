@@ -15,8 +15,8 @@ how to have it removed. Questions: [CONTACT EMAIL].
 
 ## The short version
 
-- You can play as a **guest** without giving us anything. If you add an **email address**, we use it only to let you
-  log in and to send you account emails (confirming your address, resetting your password).
+- You play as a **guest** without giving us anything: no name, no email, no password. Accounts with an email are not
+  offered in this version of WebTown.
 - WebTown keeps what you make in the game: your house, your website, your drawings, and what you add to a Community
   Hall.
 - There are **no ads, no analytics and no tracking** in WebTown. We don't sell your data or share it for marketing.
@@ -25,7 +25,7 @@ how to have it removed. Questions: [CONTACT EMAIL].
 
 | What | Why |
 |---|---|
-| A guest account (a random id), or your email address and a password you choose | To sign you in. Passwords are kept only as a hash by our login provider. |
+| A guest account (a random id) | To sign you in, and keep your town in this browser. |
 | Your display name, your character's look and a few game settings | So other players in your town see who you are, and the game remembers your choices. |
 | The towns you belong to, your house in each, and your furniture | To run the game. |
 | Your website (pages, styles and images you upload) and your drawings | They are yours; the game shows them in your house. |
@@ -48,7 +48,6 @@ and are never sent to us.
 |---|---|---|
 | Supabase | Logins, the database and file storage, in [REGION] | Everything in the table above, and the network address you connect from |
 | Cloudflare | Hosts the website (Cloudflare Pages) and checks that sign-ins come from a person, not a bot (Turnstile) | Your network address and basic browser information, for each visit |
-| Resend | Sends account emails | Your email address and the email's content |
 
 They process this only to provide their service to WebTown. Some of them may handle data outside your country.
 
@@ -61,9 +60,8 @@ short time, as set by their own policies.
 ## Your choices
 
 - **See or correct:** your name and look can be changed in the game, in the account window.
-- **Delete:** deleting your account from inside the game is not available yet. Write to [CONTACT EMAIL] from the
-  email address on your account (or, for a guest, with your town's name) and we will delete your account and
-  everything in it. Drawings and edits you made in another town's Community Hall can be removed too.
+- **Delete:** deleting your account from inside the game is not available yet. Write to [CONTACT EMAIL] with your
+  name in WebTown and your town's name, and we will delete your guest account and everything in it. Drawings and edits you made in another town's Community Hall can be removed too.
 - **Guests:** a guest account lives in one browser. If you clear your browser's storage, that guest can't be
   recovered.
 

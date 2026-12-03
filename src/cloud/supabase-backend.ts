@@ -15,14 +15,17 @@ export interface SupabaseConnection {
   realtime: RealtimeTransport
 }
 
-export function connectSupabase(config: CloudConfig): SupabaseConnection {
+export function connectSupabase(config: CloudConfig, captcha?: CaptchaSource): SupabaseConnection {
   const client = createClient(config.url, config.publishableKey, {
     auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true },
     // A dropped connection is noticed within about 15 s instead of 25 s.
     realtime: { heartbeatIntervalMs: 15_000 },
   })
-  return { auth: supabaseAuth(client), backend: supabaseBackend(client), realtime: supabaseRealtime(client) }
+  return { auth: supabaseAuth(client, captcha), backend: supabaseBackend(client), realtime: supabaseRealtime(client) }
 }
+
+/** A fresh CAPTCHA token per sign-in (Turnstile), when the project has CAPTCHA protection on. */
+export type CaptchaSource = () => Promise<string>
 
 // ── Auth ─────────────────────────────────────────────────────────────────────
 
@@ -86,10 +89,19 @@ async function forgetSession(client: AuthClientLike): Promise<null> {
 /** What the auth port uses of the Supabase client (tests pass a stand-in). */
 export type AuthClientLike = Pick<SupabaseClient, 'auth'>
 
-export function supabaseAuth(client: AuthClientLike): AuthPort {
+export function supabaseAuth(client: AuthClientLike, captcha?: CaptchaSource): AuthPort {
   const need = (user: User | null | undefined): AuthUser => {
     if (!user) throw new AuthError('unknown', MESSAGES.unknown)
     return toAuthUser(user)
+  }
+  /** `{ captchaToken }` for a sign-in, or nothing when CAPTCHA is not configured. */
+  const captchaOption = async (): Promise<{ captchaToken?: string }> => {
+    if (!captcha) return {}
+    try {
+      return { captchaToken: await captcha() }
+    } catch {
+      throw new AuthError('unknown', "The check that you're a person didn't finish. Please try again.")
+    }
   }
   return {
     async restore() {
@@ -112,19 +124,19 @@ export function supabaseAuth(client: AuthClientLike): AuthPort {
       return toAuthUser(renewed.user ?? data.session.user)
     },
     async signInAnonymously() {
-      const { data, error } = await client.auth.signInAnonymously()
+      const { data, error } = await client.auth.signInAnonymously({ options: await captchaOption() })
       if (error) throw toAuthError(error)
       return need(data.user)
     },
     async signUp(email, password, redirectTo) {
-      const { data, error } = await client.auth.signUp({ email, password, options: { emailRedirectTo: redirectTo } })
+      const { data, error } = await client.auth.signUp({ email, password, options: { emailRedirectTo: redirectTo, ...(await captchaOption()) } })
       if (error) throw toAuthError(error)
       // With email confirmation on, there is no session until the link is used (and an address that is
       // already registered looks the same, so nobody can probe which emails have accounts).
       return { user: data.user ? toAuthUser(data.user) : null, confirmationSent: data.session === null }
     },
     async signIn(email, password) {
-      const { data, error } = await client.auth.signInWithPassword({ email, password })
+      const { data, error } = await client.auth.signInWithPassword({ email, password, options: await captchaOption() })
       if (error) throw toAuthError(error)
       return need(data.user)
     },
