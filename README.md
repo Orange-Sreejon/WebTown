@@ -165,6 +165,8 @@ Next directions:
 
 ## Assets and licensing
 
+> **The MIT license in the root [LICENSE](LICENSE) file applies to original WebTown source code and documentation authored for this project by Orange Sreejo. It does not grant rights to third-party artwork, sprites, fonts, audio or other assets. Those remain under their respective creators' licences and may have separate restrictions. See [docs/ASSETS.md](docs/ASSETS.md) before reusing or redistributing any assets.**
+
 WebTown's look comes from third-party art that is kept in this repository and served by the game. **The creators were not asked, and the licences of most of these packs do not clearly allow redistributing the files.** Some licences also restrict commercial use. Having the files here does not mean they are cleared for reuse: if you fork this repository or host the game yourself, you take on the same unresolved terms. If you made any of this art and want a file removed or replaced, please open an issue.
 
 `docs/ASSETS.md` records, for every pack, which files the game loads, the licence as written and its current status. A production build ships only the files on an explicit allowlist and fails if anything else would be included (`src/build/production-assets.ts`).
