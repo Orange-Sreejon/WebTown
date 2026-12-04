@@ -1,7 +1,7 @@
 # WebTown Phase 1 — Manual Browser Testing Checklist
 
 Run `npm run dev` and open http://localhost:5173 in Chrome or Firefox.
-Append `?debug=1` to the URL to show Arcade physics collision bodies.
+Append `?debug=1` to the URL to show Arcade physics collision bodies (development builds only; a production build ignores it).
 
 ---
 
@@ -91,7 +91,7 @@ Append `?debug=1` to the URL to show Arcade physics collision bodies.
 - [ ] Walking to the top edge: player stops, cannot go further up
 - [ ] Walking to the bottom edge: player stops, cannot go further down
 
-## Physics Debug Mode (append `?debug=1` to URL)
+## Physics Debug Mode (append `?debug=1` to URL; development builds only)
 
 - [ ] Coloured rectangles are visible on houses, trees, and water barrier
 - [ ] The player's physics body (small rectangle near feet) is visible

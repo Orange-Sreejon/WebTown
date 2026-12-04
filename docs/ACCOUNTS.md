@@ -34,9 +34,34 @@ The migrations create the tables, every RLS policy, the functions the app calls 
 buckets (`website-assets`, `artworks`). They are tested against real PostgreSQL in `npm test`
 (`src/cloud/database/schema.test.ts`, on PGlite with a shim of Supabase's `auth` and `storage` schemas).
 
+How the functions are built (all nine migrations; checked in the December 2026 security review):
+
+- The Phase 4 save and read functions (`save_website`, `save_artwork`, `get_house_layout`, ...) are **security
+  invoker**: they run as the signed-in player, so RLS applies to them.
+- **Security definer** (they run as their owner, so RLS does not apply inside them): `bootstrap_player`, every
+  Phase 5 world and invitation function (`join_world`, `create_world_invite`, `remove_world_member`, ...), every
+  Community Hall, canvas and community website function, and the `private` helpers used by policies
+  (`is_world_member`, `owns_house`, `house_path_allows`, ...). Each one takes the caller from `auth.uid()` and checks
+  membership, ownership or the moderator role itself before touching a row; none trusts a user id passed in.
+- Every function sets `search_path = ''` and names every object with its schema. App functions are executable by
+  `authenticated` only (revoked from `anon` and `public`); `anon` cannot use schema `private` at all, and the
+  definer helpers that act on any ids they are given (`drop_member`, `player_context`, ...) are executable by nobody.
+- `.kiro/steering/security.md` still says functions are invoker except `bootstrap_player`; that sentence predates
+  Phase 5 and the Community Hall.
+
 ## 3. The app
 
-Copy `.env.example` to `.env.local` and set:
+**Production** is the Singapore project `rgfyrngksyleguermote`. Its URL and publishable key are set only in
+Cloudflare Pages (Settings > Variables, Production). A Cloudflare build of `main` fails if they are missing or
+invalid (`src/build/production-guard.ts`), so WebTown never goes live in "this device only" mode by mistake.
+
+**Local development does not use Supabase.** Leave `VITE_SUPABASE_URL` empty in `.env.local`: `npm run dev` then
+runs on this device only, and `npm run dev:local` gives accounts and multiplayer against a local stand-in (the real
+migrations on PGlite, wiped on exit). The dev server and `npm run preview` refuse the production project, and
+refuse to serve a build made for it, unless the shell sets `WEBTOWN_ALLOW_PRODUCTION=1` for that one command (an
+`.env` file cannot give this permission).
+
+To point a local build at another project, copy `.env.example` to `.env.local` and set:
 
 ```
 VITE_SUPABASE_URL=https://<ref>.supabase.co
@@ -57,10 +82,14 @@ Two launch switches, both public values:
 
 - `npm test`: schema, RLS (several users, guests and permanent), functions, cloud repositories, local import,
   session and account UI.
-- `npm run test:live` (`WEBTOWN_LIVE=1`, `WEBTOWN_LIVE_SUPABASE_URL`, `WEBTOWN_LIVE_SUPABASE_KEY`; test project with
-  "Confirm email" off): guest start, reload keeps the same guest and town, furniture and drawings persist, upgrade
+- `npm run test:live` (`WEBTOWN_LIVE_SUPABASE_URL` and `WEBTOWN_LIVE_SUPABASE_KEY` from `.env.live.local`; project
+  with "Confirm email" off): guest start, reload keeps the same guest and town, furniture and drawings persist, upgrade
   keeps the user id, log out and back in, an email already registered is not merged, and one player's token
   cannot read or change another's house.
+  - Nothing runs unless the shell sets `WEBTOWN_LIVE=1` for that command; `.env.live.local` cannot turn it on.
+  - The tests create guests, accounts, worlds and files. Against the production project they are refused unless the
+    shell also sets `WEBTOWN_LIVE_ALLOW_PRODUCTION=1`: `WEBTOWN_LIVE=1 WEBTOWN_LIVE_ALLOW_PRODUCTION=1 npm run
+    test:live`. The same applies to `WEBTOWN_PROD_LIVE=1 npm run test:prod` and `node tests/live/expired-invite.mjs`.
 
 ## What lives where
 

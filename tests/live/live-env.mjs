@@ -7,6 +7,7 @@
 import { existsSync, readFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { liveTestProblem } from '../../src/build/production-guard.ts'
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..', '..')
 export const LIVE_ENV_FILE = join(root, '.env.live.local')
@@ -49,3 +50,15 @@ const key = process.env.WEBTOWN_LIVE_SUPABASE_KEY ?? ''
 if (key && looksLikeSecretKey(key)) {
   throw new Error('WEBTOWN_LIVE_SUPABASE_KEY is a secret (service role) key. Use the project\'s publishable key; the secret key must never be used by these tests.')
 }
+
+/**
+ * Throws when the live target is WebTown's PRODUCTION project and the shell has not given explicit permission
+ * (WEBTOWN_LIVE_ALLOW_PRODUCTION=1). Call before anything connects; it never prints a key.
+ */
+export function assertLiveTargetAllowed() {
+  const problem = liveTestProblem(process.env.WEBTOWN_LIVE_SUPABASE_URL, process.env)
+  if (problem) throw new Error(problem)
+}
+
+// A live run (test:live, or the production-build tests in live mode) checks its target at once.
+if (process.env.WEBTOWN_LIVE === '1' || process.env.WEBTOWN_PROD_LIVE === '1') assertLiveTargetAllowed()

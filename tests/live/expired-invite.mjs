@@ -52,6 +52,8 @@ export function expireSql(inv) {
 async function main() {
   let inv = readExpiredInvite()
   if (!inv) {
+    const { assertLiveTargetAllowed } = await import('./live-env.mjs')
+    assertLiveTargetAllowed()
     const { makeGuest, rpc } = await import('./live-helpers.mjs')
     const { URL_, KEY } = await import('./live-helpers.mjs')
     if (!URL_ || !KEY) throw new Error('Set WEBTOWN_LIVE_SUPABASE_URL and WEBTOWN_LIVE_SUPABASE_KEY (or .env.live.local) first.')

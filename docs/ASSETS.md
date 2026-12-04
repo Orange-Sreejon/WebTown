@@ -592,7 +592,10 @@ To use one again, copy it back into `public/assets/` and add it to `AssetKeys.ts
 | `pumpkins-no-outline.png` | 1 | Unused file of a pack we keep |
 
 Total: 162 files (14.9 MB). Also no longer tracked by Git, but still on the owner's disk and ignored:
-`inspiration-art/` (8 reference images) and `clone-check-*.png` (2 screenshots).
+`inspiration-art/` (8 reference images, untracked in December 2026: they had been committed again despite the
+ignore rule), `game-ui/` (2 screenshots used as visual references for the startup menu; third-party UI, no recorded
+licence; untracked in December 2026) and `clone-check-*.png` (2 screenshots). The game loads none of them. They
+remain in Git history.
 
 Files that exist only on the owner's machine and are not tracked: `public/assets/cozy-footsteps.zip` (its licence
 forbids redistribution), `public/assets/interior/Interior1.tmx`, `insp1.png`, `insp2.png`, `insp3.jpg` and
