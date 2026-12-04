@@ -61,8 +61,10 @@ public/assets/interior/*
 
 # Local-only design references. The Paint reference screenshot is a Microsoft UI
 # screenshot: development reference only, never publish or ship it. Kept outside
-# public/ so Vite does not copy it into dist/.
+# public/ so Vite does not copy it into dist/. The startup menu's references
+# (game-ui/: third-party screenshots, no recorded licence) are local-only too.
 /inspiration-art/
+/game-ui/
 
 # S-01 sandbox spike output (findings are summarised in docs/site-sandbox-findings.md)
 /spikes/site-sandbox/test-results/

@@ -1,6 +1,12 @@
 import type { ArtworkReader } from '../personal-spaces/artwork-storage/artwork-repository'
+// Static imports: the app already loads these modules up front (personal-spaces/composition.ts), so importing them
+// lazily here never split them into a chunk of their own (Vite's INEFFECTIVE_DYNAMIC_IMPORT warning).
+import { IndexedDbArtworkRepository } from '../personal-spaces/artwork-storage/indexeddb-artwork-repository'
 import { ValidationError } from '../personal-spaces/errors'
 import type { SiteProjectReader } from '../personal-spaces/site-project-storage/project-repository'
+import { IndexedDbProjectRepository } from '../personal-spaces/site-project-storage/indexeddb-project-repository'
+import { IdbDatabase } from '../personal-spaces/storage/idb'
+import { STORE_META, WEBTOWN_DB } from '../personal-spaces/storage/webtown-db'
 import { toAppError, type CloudBackend } from './backend'
 import type { CloudArtworkRepository } from './cloud-artworks'
 import type { CloudWebsiteRepository } from './cloud-websites'
@@ -128,12 +134,6 @@ const MARKER_KEY = 'cloud-import'
 
 /** The device's Phase 3a storage, or null if this browser has none (nothing to copy then). */
 export async function deviceSources(): Promise<(LocalSources & { close(): void }) | null> {
-  const [{ IdbDatabase }, { WEBTOWN_DB, STORE_META }, { IndexedDbProjectRepository }, { IndexedDbArtworkRepository }] = await Promise.all([
-    import('../personal-spaces/storage/idb'),
-    import('../personal-spaces/storage/webtown-db'),
-    import('../personal-spaces/site-project-storage/indexeddb-project-repository'),
-    import('../personal-spaces/artwork-storage/indexeddb-artwork-repository'),
-  ])
   const db = new IdbDatabase(WEBTOWN_DB)
   try {
     await db.ready()

@@ -59,7 +59,7 @@ Everything in `docs/ACCOUNTS.md`, then:
   (`tests/multiplayer/emulator.mjs`). The stand-in runs the real migrations and policies on PGlite and speaks Auth,
   RPC and the Realtime WebSocket protocol, but it is not Supabase. It needs no Docker and no account. The tests
   take minutes, because each page renders the game in software WebGL.
-- `npm run test:live` with `WEBTOWN_LIVE=1`: the same two-player flow against a real Supabase test project
+- `npm run test:live` with `WEBTOWN_LIVE=1` in the shell (and `WEBTOWN_LIVE_ALLOW_PRODUCTION=1` for the production project; it writes real data there): the same two-player flow against a real Supabase project
   (`tests/live/multiplayer.spec.mjs`), including a stranger being refused by the channel policy.
 
 ## Limits (MVP)

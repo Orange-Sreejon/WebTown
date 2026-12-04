@@ -72,18 +72,20 @@ npm run dev
 
 Vite will print the local development URL in the terminal.
 
-Without further setup WebTown saves to this browser only. To give players accounts (guests at once, email
-accounts later), connect a Supabase project: see [docs/ACCOUNTS.md](docs/ACCOUNTS.md). With a project, players can also invite
-each other into their town and play together: see [docs/MULTIPLAYER.md](docs/MULTIPLAYER.md).
+Without further setup WebTown saves to this browser only. For accounts, invitations and two-player play while you
+develop, run `npm run dev:local`: it starts a local Supabase stand-in, so nothing touches the live game. The dev
+and preview servers refuse WebTown's production Supabase project unless you explicitly allow it; see
+[docs/ACCOUNTS.md](docs/ACCOUNTS.md) and [docs/MULTIPLAYER.md](docs/MULTIPLAYER.md).
 
 ### Useful scripts
 
 ```bash
-npm run dev       # Start the development server
+npm run dev       # Start the development server (no backend: this device only)
+npm run dev:local # Development server plus a local Supabase stand-in (accounts, multiplayer)
 npm run build     # Create a production build (fails if a file outside the asset allowlist would ship)
 npm test          # Unit, component and database (RLS) tests
 npm run test:e2e  # Browser tests with the real game (Chromium, Firefox, WebKit)
-npm run test:live # Account tests against a real Supabase test project (see docs/ACCOUNTS.md)
+npm run test:live # Tests against a real Supabase project; opt-in per run, writes real data (see docs/ACCOUNTS.md)
 npm run test:multiplayer # Two players in two browsers, against a local Supabase stand-in
 ```
 

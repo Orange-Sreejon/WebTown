@@ -6,7 +6,8 @@ import { CANVAS_WIDTH, CANVAS_HEIGHT } from './config/GameConfig'
 import { emit } from '../lib/event-bus'
 
 export function createPhaserGame(parent: HTMLElement): Phaser.Game {
-  const debugPhysics = new URLSearchParams(window.location.search).get('debug') === '1'
+  // `?debug=1` draws the physics bodies. Development builds only: a production page ignores it.
+  const debugPhysics = import.meta.env.DEV && new URLSearchParams(window.location.search).get('debug') === '1'
 
   const config: Phaser.Types.Core.GameConfig = {
     type: Phaser.AUTO,

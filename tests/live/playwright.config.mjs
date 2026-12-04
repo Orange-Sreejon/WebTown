@@ -12,8 +12,9 @@ import './live-env.mjs'
 //
 // See docs/ACCOUNTS.md and docs/MULTIPLAYER.md for the project settings they expect.
 //
-// Use a test project, never production: the tests create guests and accounts. "Confirm email" must be OFF in
-// that project so the upgrade can finish without an inbox.
+// Use a test project where you can. The production project (rgfyrngksyleguermote) is refused unless the shell also
+// has WEBTOWN_LIVE_ALLOW_PRODUCTION=1 (src/build/production-guard.ts): the tests create guests and accounts there.
+// "Confirm email" must be OFF in the target project so the upgrade can finish without an inbox.
 const here = dirname(fileURLToPath(import.meta.url))
 const root = join(here, '..', '..')
 
@@ -38,6 +39,8 @@ export default defineConfig({
     env: {
       VITE_SUPABASE_URL: process.env.WEBTOWN_LIVE_SUPABASE_URL ?? '',
       VITE_SUPABASE_PUBLISHABLE_KEY: process.env.WEBTOWN_LIVE_SUPABASE_KEY ?? '',
+      // The dev server's own production guard (vite-production-guard.mjs) follows the live-test permission.
+      WEBTOWN_ALLOW_PRODUCTION: process.env.WEBTOWN_LIVE_ALLOW_PRODUCTION === '1' ? '1' : '',
     },
   } : undefined,
   projects: [
