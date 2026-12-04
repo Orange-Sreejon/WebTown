@@ -4,68 +4,74 @@
 
 WebTown is a browser-based, top-down 2D pixel-art world where every house can become someone's personal website. Instead of discovering people through profiles and feeds, visitors explore a shared town, enter homes and discover the spaces people create.
 
+**Play it:** [https://www.webtown.run.place](https://www.webtown.run.place)
+
 ## Demo
 
 Watch the WebTown walkthrough on YouTube:
 
-[![WebTown demo](https://youtu.be/U1b2T-IbTJ4?si=SbYGnMnDl4IxdIsJ/maxresdefault.jpg)](https://youtu.be/U1b2T-IbTJ4?si=SbYGnMnDl4IxdIsJ)
+[![WebTown demo](https://img.youtube.com/vi/U1b2T-IbTJ4/maxresdefault.jpg)](https://youtu.be/U1b2T-IbTJ4?si=SbYGnMnDl4IxdIsJ)
 
 [Watch the demo on YouTube](https://youtu.be/U1b2T-IbTJ4?si=SbYGnMnDl4IxdIsJ)
 
 ## What is WebTown?
 
-WebTown brings back the spirit of the early personal web: homepages, guestbooks and small web neighborhoods. A player explores a town, approaches a house and enters the resident's personal space.
+WebTown brings back the spirit of the early personal web: homepages, guestbooks and small web neighbourhoods. A player explores a town, walks into a house and finds the resident's personal space: their room, their website on the computer and their drawings in the Sketchbook.
 
-The intended experience is:
+## What you can do today
 
-1. Walk around the shared town.
-2. Approach a house and enter it.
-3. Explore the interior and its objects.
-4. Visit the owner's personal website through an in-world computer.
-5. Read public notes and writing through an in-world book or notebook.
+- **Start at once as a guest.** No sign-up: the first visit creates a guest account and your own town with seven houses. `house-a` is yours.
+- **Walk the town.** A pixel-art village with day and night, a Halloween night, collisions and a following camera.
+- **Enter houses.** Press **E** at a door; leave by the door and you are back where you were.
+- **Furnish your house.** Select, drag, add and remove furniture in your own house, then save. Other houses are read-only.
+- **Write your website.** The computer opens the Site Studio: HTML pages, one shared `style.css` and your own images, with a live preview at desktop and phone widths. Start from a blank site or a classic personal homepage.
+- **Draw in the Sketchbook.** WebTown Paint, a late-1990s style paint program: pencil, brush, airbrush, fill, shapes, text, a 28-colour palette, undo and redo, PNG export. Up to 50 drawings per house.
+- **Play together.** Invite others into your town with a code or link (up to seven players, one house each). You see each other walk, wave (**Q**) and send emotes, and you can visit each other's houses, websites and drawings.
+- **Pick your look.** Six characters, chosen in the account window.
+- **Use the Community Hall.** The church is your town's shared space: a canvas everyone draws on, a community website the town writes together, and moderation tools for the town's owner and moderators.
 
-The town and house interiors form the foundation. Personal website and notebook content systems are planned as a later stage.
+What this version does not do yet:
 
-## Current prototype
-
-The current prototype and supplied demo footage showcase:
-
-- A top-down pixel-art town with roads, houses, trees, paths and decorations.
-- A player character with keyboard movement.
-- Camera follow/zoom and world collision handling.
-- A day/night environment, including a Halloween night presentation.
-- A house interior prototype with furniture and in-world computer and book props.
-
-This is an actively developed project. The demo is a short capture of the prototype, not a claim that every item on the longer-term roadmap is already implemented.
+- **Accounts with an email are not offered.** A guest account lives in the browser that created it: clearing that browser's data, or using another device, starts a new guest.
+- Towns are private to the players you invite. There is no public directory of towns or houses.
+- Resident websites never run JavaScript and make no network requests (see Security below).
 
 ## Technology
 
-The project brief defines the following architecture and stack:
-
 | Technology | Responsibility |
 | --- | --- |
-| React + Vite | Web application shell and interface |
-| TypeScript | Application and game logic |
-| Phaser 3 | Game rendering, scenes, movement, camera and collisions |
-| Tailwind CSS | Styling for regular web UI |
-| Supabase (planned) | Authentication, PostgreSQL, storage and realtime features |
-| Vitest / Playwright | Unit and browser end-to-end testing |
+| React 19 + Vite | Web application shell and interface |
+| TypeScript (strict) | Application and game logic |
+| Phaser 3 | Game rendering, scenes, movement, camera and collisions (Arcade physics) |
+| CodeMirror 6 | The Site Studio's code editor (loaded only when an owner opens it) |
+| Supabase | Authentication (guests), PostgreSQL with Row Level Security, Storage and Realtime |
+| Cloudflare Pages | Hosting, security headers and automatic deploys |
+| Vitest, PGlite, Playwright | Unit and database (RLS) tests, browser tests in Chromium, Firefox and WebKit |
 
-Phaser is responsible for the game world. React is responsible for normal application UI such as world selection, editors and website/notebook panels. User-created content should use safe, predefined components rather than executing arbitrary HTML or JavaScript in the game origin.
+Phaser owns the game canvas. React owns everything else: the account window, the town window, the Site Studio, the Sketchbook and the dialogs. The two talk only through a small event bridge.
+
+## Security
+
+- **Resident websites are untrusted code.** They are rendered only inside a two-layer sandboxed iframe, never in WebTown's own page. Their JavaScript is removed and never runs, and they make no network requests: images reach them only as `data:` URLs built by WebTown. External links open only after the player confirms.
+- **The database is the authority.** Every table has Row Level Security: players read only the towns they belong to, and only a house's owner can change its furniture, website and drawings. Ownership, membership and moderator roles come from the signed-in user (`auth.uid()`), never from what the browser sends.
+- **Only public keys ship.** The site has the Supabase project URL and its publishable key; the secret (service role) key is never in the repository, a `VITE_` variable or the bundle, and the app refuses one.
+- **Strict Content-Security-Policy.** No inline or third-party scripts (Cloudflare Turnstile is the one allowed origin), and connections only to WebTown's own Supabase project. The headers are generated at build time (`src/build/security-headers.ts`).
+
+Known limits of this version (free Supabase plan): abuse controls such as per-player storage quotas are not in place yet, and players in the same town are trusted for their own position. See `docs/MULTIPLAYER.md` and `docs/ACCOUNTS.md`.
 
 ## Getting started
 
 ### Prerequisites
 
-- Node.js
+- Node.js 22.12 or later
 - npm
 - Git
 
 ### Run locally
 
 ```bash
-git clone <your-repository-url>
-cd webtown
+git clone https://github.com/Orange-Sreejon/WebTown.git
+cd WebTown
 npm install
 npm run dev
 ```
@@ -85,30 +91,68 @@ npm run dev:local # Development server plus a local Supabase stand-in (accounts,
 npm run build     # Create a production build (fails if a file outside the asset allowlist would ship)
 npm test          # Unit, component and database (RLS) tests
 npm run test:e2e  # Browser tests with the real game (Chromium, Firefox, WebKit)
-npm run test:live # Tests against a real Supabase project; opt-in per run, writes real data (see docs/ACCOUNTS.md)
+npm run test:prod # The production build under its real security headers, against the local stand-in
 npm run test:multiplayer # Two players in two browsers, against a local Supabase stand-in
+npm run test:live # Tests against a real Supabase project; opt-in per run, writes real data (see docs/ACCOUNTS.md)
 ```
+
+## Deployment
+
+WebTown is a static site. The production site is **https://www.webtown.run.place**.
+
+| Part | Setting |
+| --- | --- |
+| Hosting | Cloudflare Pages, project `webtown`, connected to this GitHub repository |
+| Production branch | `main` |
+| Build command | `npm run build` |
+| Build output directory | `dist` |
+| Backend | Supabase project `rgfyrngksyleguermote` (Singapore), the only production backend |
+| Custom domain | `www.webtown.run.place`: a CNAME to `webtown.pages.dev` at FreeDomain.one (DNS is not managed by Cloudflare). HTTPS certificate provisioned by Cloudflare. The bare domain `webtown.run.place` is not active, because the DNS provider does not allow a CNAME at the root. |
+
+**How a change goes live:** develop locally, commit, and merge into `main` on GitHub. Cloudflare Pages notices the
+new commit, runs `npm run build` and publishes `dist` to production; GitHub shows the result as a "Cloudflare Pages"
+check on the commit. Pushes to other branches get their own preview URL.
+
+**Build variables** (Cloudflare Pages > Settings > Variables and Secrets). Vite builds them into the JavaScript, so
+they are read at build time: after changing one, retry the deployment.
+
+| Variable | Production | Purpose |
+| --- | --- | --- |
+| `VITE_SUPABASE_URL` | `https://rgfyrngksyleguermote.supabase.co` | The Supabase project. The build also writes it into the CSP's `connect-src`. |
+| `VITE_SUPABASE_PUBLISHABLE_KEY` | the project's publishable key | Browser access, limited by Row Level Security. Never the secret key. |
+| `VITE_EMAIL_ACCOUNTS` | `off` | Guest-only build: no email sign-up, log-in or upgrade is offered. |
+| `VITE_TURNSTILE_SITE_KEY` | optional | Cloudflare Turnstile site key, for Supabase's CAPTCHA protection on sign-ins. |
+
+- A Cloudflare build of `main` **fails** if the Supabase URL or key is missing or invalid, instead of quietly
+  publishing WebTown without a backend (`src/build/production-guard.ts`).
+- Preview builds get no variables: they run without a backend, so preview links never write to production.
+- The build writes `dist/_headers` (CSP, HSTS, framing and permission rules), which Cloudflare Pages applies.
+
+**Database changes** are new files in `supabase/migrations/`, tested on PGlite and the local stand-in first, then
+applied with the Supabase CLI naming the project explicitly (`db push --remote=rgfyrngksyleguermote --dry-run` before
+the real push). Never change the schema in the dashboard, and never run `supabase config push` against production:
+`supabase/config.toml` holds local development settings. Setup details: [docs/ACCOUNTS.md](docs/ACCOUNTS.md).
 
 ## Controls
 
-- **W / A / S / D** or **Arrow keys** — move your character.
+- **W / A / S / D** or **Arrow keys**: move your character.
 - **E**: enter a house, use the computer or the Sketchbook.
 - **Q**: wave to the player next to you (in a shared town).
-- Use the in-game interaction prompt/key when approaching an interactive entrance or object, where available.
+- Use the in-game interaction prompt when you approach an entrance or an object.
 
 ## Roadmap
 
-The project is being developed in stages. The broader direction includes:
+Built so far: the town, houses and interiors, the furniture editor, personal websites, the Sketchbook, guest
+accounts and saved content, invitations and multiplayer, and the Community Hall.
 
-- **Personal spaces:** owner websites, notebooks and a basic content editor.
-- **Accounts and persistence:** registration, worlds, memberships, house assignment and saved content.
-- **Multiplayer:** invitations, shared presence and synchronized movement.
-- **Community:** guestbooks, public discovery and moderation.
-- **World builder:** tools to customize maps and place objects.
+Next directions:
+
+- **Accounts with an email**, so a guest can keep their town on any device.
+- **Abuse controls:** CAPTCHA on sign-ins, per-player storage quotas and rate limits.
+- **Community:** guestbooks and public discovery of towns and houses.
+- **World builder:** tools to customise maps and place objects.
 - **Property system:** optional virtual house allocation, renting or trading, while keeping ownership separate from personal identity.
 - **Proximity voice:** distance-based communication with clear privacy controls.
-
-These are roadmap goals, not all current features.
 
 ## Development principles
 
